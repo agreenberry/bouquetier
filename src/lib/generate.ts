@@ -284,3 +284,10 @@ function generate(o){
 
 
 export { generate, SHAPES, FLUSH, NAMES, B }
+
+import type { GenerateOptions, GenerateResult } from './types'
+
+/** Typed entry point for headless / package consumers. */
+export function generateBouquet(options: GenerateOptions): GenerateResult {
+  return generate(options) as GenerateResult
+}
