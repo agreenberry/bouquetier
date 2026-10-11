@@ -1,0 +1,56 @@
+<div class="wrap">
+  <header>
+    <h1>Bouquetier</h1><span class="sub">arranged by rule, grown by chance</span>
+    <p>Every bouquet is drawn from scratch: each petal, centre, stem and leaf is its own vector path in the meadow palette. Chance picks the forms and positions; the florist's rules below decide what is allowed.</p>
+  </header>
+
+  <div class="main">
+    <div class="left">
+      <figure class="stage" style="margin:0">
+        <div id="stage"></div>
+        <figcaption class="caption"><span class="name" id="capName"></span><span class="meta" id="capMeta"></span></figcaption>
+      </figure>
+      <section class="box balance" id="balance" aria-label="Colour balance"></section>
+      <section class="gallery" aria-label="Sister posies">
+        <p class="lbl">Six more from the same rules · choose one to bring it forward</p>
+        <div class="thumbs" id="thumbs"></div>
+      </section>
+    </div>
+
+    <div class="panel">
+      <section class="box" aria-label="Controls">
+        <div class="seedrow">
+          <input id="seed" aria-label="Seed" spellcheck="false">
+          <button class="primary" id="again">Draw another</button>
+          <button id="copy">Copy SVG</button>
+        </div>
+        <span class="copied" id="copied" role="status"></span>
+        <textarea id="svgout" hidden aria-label="SVG markup"></textarea>
+        <fieldset><legend>Colour harmony</legend><div class="chips" id="harmony"></div></fieldset>
+        <fieldset><legend>Key colour (focal flower)</legend><div class="chips" id="key"></div></fieldset>
+        <fieldset><legend>Shape</legend><div class="chips" id="shape"></div></fieldset>
+        <fieldset><legend>Flush</legend><div class="chips" id="flush"></div></fieldset>
+        <label class="toggle"><input type="checkbox" id="animate"> Grow it in (stems draw, then blooms open)</label>
+      </section>
+
+      <section class="box" aria-label="Recipe" id="recipe"></section>
+    </div>
+  </div>
+
+  <section class="box">
+    <h2>The method</h2>
+    <ul class="method">
+      <li data-rule="order"><b>Order of placement.</b> Greenery sets the outline, line flowers set height and width, the focal bloom goes in at the visual centre, secondary blooms ring it, filler softens the gaps, then small sprigs are tucked into any space still showing, accents go in last. <span class="live"></span></li>
+      <li data-rule="odd"><b>Odd numbers.</b> Every variety comes in ones, threes, fives or sevens, except the focal group, which is built for depth instead. <span class="live"></span></li>
+      <li data-rule="focal"><b>The focal group.</b> Light: the main bloom and one small one. Full: the main bloom, a partner about three-quarters its size below it on one side, and one small one lower on the other side, drawn in close to the group but never directly underneath. The three make a loose triangle: no corner sharper than 30° or wider than 115°. Heavy: the main bloom, two full-size partners (one set well apart), two small ones placed diagonally (one high, and one in a consistent pocket just out from the main bloom and a little below it, above the far partner so it stays in view), and a third smaller one just under the main bloom to fill the gap between the lower partners. Small blooms are tucked behind the main one, a shade deeper, peeking out. <span class="live"></span></li>
+      <li><b>Round means round.</b> The round posy fills a dome that sits on its stems, rather than fanning out from the ribbon. Greenery tips may poke just past the dome's edge.</li>
+      <li data-rule="balance"><b>Balance.</b> The focal group is centred on the main bloom's line. Each secondary bloom, accent and filler then goes wherever it best evens out the weight left and right, so neither side is left bare. <span class="live"></span></li>
+      <li data-rule="size"><b>Size steps down outward.</b> The largest bloom sits lowest and most central; line flowers and accents work the edges. <span class="live"></span></li>
+      <li data-rule="ratio"><b>60 · 30 · 10.</b> The key colour leads, a supporting colour follows, an accent stays near a tenth. White and green are neutrals. <span class="live"></span></li>
+      <li><b>Harmony on the wheel.</b> Hues are read from the palette's hex values: analogous within 60–95°, split-complement 105–145°, complement 145° and beyond, triadic near 120°.</li>
+      <li data-rule="pairs"><b>Banned pairs.</b> Poppy with Cosmos, Poppy with Crimson bud, Marigold with Crimson bud. <span class="live"></span></li>
+      <li><b>Parts coloured separately.</b> Petals vary in tint inside a bloom, centres contrast, lines take the deeper shade of the part they border.</li>
+      <li data-rule="sky"><b>Flowers point to the sky.</b> Heads tilt with their stems; no leaf points more than 95° from upright. <span class="live"></span></li>
+    </ul>
+  </section>
+</div>

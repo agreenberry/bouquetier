@@ -1,0 +1,100 @@
+body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+/* Layout: a specimen bench. The bouquet on a white card at left, the florist's recipe card at right, a row of sister posies beneath. */
+:root{
+  --mist:#F6F8FC; --card:#FFFFFF; --ink:#2B3046; --ink-soft:#5A6278; --rule:#DCE3F2; --chip:#EEF2FA;
+  --delph:#8BA0D2; --delph-text:#4E66A3; --cosmos-text:#B5476A; --fern-text:#4A6B42; --poppy-text:#B04A2C; --blush:#F3C3C4;
+  --f-display:'IM Fell English', 'Iowan Old Style', Georgia, serif;
+  --f-sc:'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  --f-body:'Sorts Mill Goudy', 'Iowan Old Style', Georgia, serif;
+  --f-fig:'Cormorant Garamond', Garamond, Georgia, serif;
+  --f-script:'Pinyon Script', 'Snell Roundhand', cursive;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --mist:#141824; --card:#1C2131; --ink:#E7EBF5; --ink-soft:#A9B2C8; --rule:#323A52; --chip:#252B3E;
+  --delph:#8BA0D2; --delph-text:#AFC0EA; --cosmos-text:#EFA2B8; --fern-text:#A6C394; --poppy-text:#F0936D; --blush:#5A3E4A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --mist:#141824; --card:#1C2131; --ink:#E7EBF5; --ink-soft:#A9B2C8; --rule:#323A52; --chip:#252B3E;
+  --delph:#8BA0D2; --delph-text:#AFC0EA; --cosmos-text:#EFA2B8; --fern-text:#A6C394; --poppy-text:#F0936D; --blush:#5A3E4A; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--mist);color:var(--ink);font:0.8125rem/1.5 var(--f-body)}
+.wrap{max-width:74rem;margin:0 auto;padding-inline:1.25rem;padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1rem;border-bottom:1px solid var(--rule);padding-bottom:.6rem}
+h1{font:400 1.9rem/1.1 var(--f-display);margin:0;letter-spacing:.01em}
+.sub{font:1.25rem/1 var(--f-script);color:var(--delph-text)}
+header p{margin:0;flex-basis:100%;color:var(--ink-soft);max-width:68ch}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.25rem;align-items:start}
+@media (max-width:56rem){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--card);border:1px solid var(--rule);box-shadow:4px 4px 0 var(--rule),8px 8px 0 var(--blush);padding:.75rem .75rem .5rem;min-width:0}
+.stage svg{display:block;width:100%;height:auto}
+.caption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 1rem;align-items:baseline;border-top:1px solid var(--rule);padding-top:.4rem;margin-top:.25rem}
+.caption .name{font:1.35rem/1 var(--f-script);color:var(--delph-text)}
+#stage{cursor:zoom-in}
+#stage:focus-visible{outline:2px solid var(--delph-text);outline-offset:4px}
+.lightbox{position:fixed;inset:0;z-index:50;background:var(--mist);overflow:hidden;touch-action:none;cursor:zoom-out}
+.lightbox .pan{position:absolute;left:0;top:0;transform-origin:0 0;cursor:grab;will-change:transform}
+.lightbox .pan.drag{cursor:grabbing}
+.lightbox .pan svg{display:block;width:100%;height:auto;background:var(--card)}
+.lightbox .hint{position:absolute;left:50%;bottom:max(.75rem,env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:.72rem var(--f-sc);letter-spacing:.08em;color:var(--ink-soft);background:var(--card);border:1px solid var(--rule);padding:.2rem .7rem;border-radius:999px;pointer-events:none;white-space:nowrap;transition:opacity 1s 2.5s}
+.lightbox .hint.fade{opacity:0}
+.caption .meta{font:600 .8rem var(--f-fig);font-variant-numeric:lining-nums tabular-nums;color:var(--ink-soft);letter-spacing:.03em}
+.panel{display:grid;gap:1rem;min-width:0}
+.panel .box{gap:.55rem;padding:.7rem .85rem}
+.box{background:var(--card);border:1px solid var(--rule);padding:.8rem .9rem;display:grid;gap:.7rem;min-width:0}
+.lbl{font:.72rem var(--f-sc);letter-spacing:.08em;color:var(--ink-soft);margin:0 0 .25rem}
+h2{font:400 1.15rem/1.2 var(--f-display);margin:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font:.72rem var(--f-sc);letter-spacing:.08em;color:var(--ink-soft);padding:0;margin-bottom:.3rem}
+.chips{display:flex;flex-wrap:wrap;gap:.3rem}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips label{font:.78rem var(--f-body);padding:.18rem .55rem;border:1px solid var(--rule);border-radius:999px;background:var(--chip);cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:.3rem}
+.chips input:checked+label{background:var(--card);border-color:var(--delph-text);color:var(--delph-text);box-shadow:inset 0 0 0 .5px var(--delph-text)}
+.chips input:focus-visible+label{outline:2px solid var(--delph-text);outline-offset:2px}
+.sw{width:.7rem;height:.7rem;border-radius:50%;border:.5px solid rgba(43,48,70,.35);display:inline-block}
+.seedrow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.seedrow input{flex:1 1 8rem;min-width:0;font:600 .9rem var(--f-fig);padding:.3rem .5rem;border:1px solid var(--rule);background:var(--mist);color:var(--ink);border-radius:3px}
+button{font:.8rem var(--f-sc);letter-spacing:.06em;padding:.35rem .75rem;border-radius:3px;border:1px solid var(--delph-text);background:var(--card);color:var(--delph-text);cursor:pointer}
+button.primary{background:var(--delph-text);color:var(--card)}
+button:focus-visible,.seedrow input:focus-visible,.thumb:focus-visible{outline:2px solid var(--delph-text);outline-offset:2px}
+.toggle{display:inline-flex;gap:.35rem;align-items:center;font-size:.78rem;color:var(--ink-soft)}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:.35rem;counter-reset:s}
+.steps li{display:grid;grid-template-columns:1.3rem minmax(0,1fr);gap:.4rem;counter-increment:s}
+.steps li::before{content:counter(s);font:600 .9rem/1.2 var(--f-fig);color:var(--delph-text);text-align:right}
+.steps b{font:400 .78rem var(--f-sc);letter-spacing:.06em;font-weight:400}
+.steps .why{color:var(--ink-soft);font-style:italic}
+.palette{display:flex;flex-wrap:wrap;gap:.35rem .8rem}
+.palette span{display:inline-flex;gap:.3rem;align-items:center;font-size:.78rem}
+.palette em{font:.68rem var(--f-sc);letter-spacing:.06em;color:var(--ink-soft);font-style:normal}
+.note{margin:0;font-style:italic;color:var(--ink-soft)}
+.bar{display:flex;height:.7rem;border:1px solid var(--rule);overflow:hidden;border-radius:2px}
+.bar i{display:block;height:100%}
+.barlegend{display:flex;flex-wrap:wrap;gap:.2rem .8rem;font:600 .78rem var(--f-fig);font-variant-numeric:tabular-nums;color:var(--ink-soft)}
+.checks{margin:0;padding:0;list-style:none;display:grid;gap:.2rem}
+.checks li{display:grid;grid-template-columns:1rem minmax(0,1fr);gap:.35rem}
+.ok{color:var(--fern-text)} .no{color:var(--poppy-text)}
+.checks .v{font:600 .82rem var(--f-fig);font-variant-numeric:tabular-nums}
+.gallery{display:grid;gap:.5rem}
+.left{display:grid;gap:1rem;min-width:0}
+.thumbs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem}
+@media (max-width:40rem){.thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.thumb{background:var(--card);border:1px solid var(--rule);padding:.25rem;cursor:pointer;display:grid;gap:.1rem;color:var(--ink-soft);font:600 .72rem var(--f-fig);text-align:center}
+.thumb:hover{border-color:var(--delph-text)}
+.thumb svg{width:100%;height:auto;display:block}
+.method{columns:4 15rem;column-gap:1.5rem;margin:0;padding:0;list-style:none;color:var(--ink-soft)}
+.method li{break-inside:avoid;margin-bottom:.45rem}
+.method .live{display:inline-flex;flex-wrap:wrap;gap:.2rem .6rem;font:600 .78rem var(--f-fig);font-variant-numeric:tabular-nums}
+.method .live:not(:empty)::before{content:'This posy';font:.66rem var(--f-sc);letter-spacing:.07em;color:var(--ink-soft);font-weight:400;align-self:center}
+.balance{gap:.35rem}
+.barlegend .sw{margin-right:.25rem;vertical-align:-1px}
+.note.miss{color:var(--poppy-text);font-style:normal}
+.method b{color:var(--ink);font-weight:400;font-family:var(--f-sc);letter-spacing:.05em}
+.copied{font-size:.75rem;color:var(--fern-text)}
+textarea#svgout{width:100%;height:6rem;font:.7rem ui-monospace,monospace;background:var(--mist);color:var(--ink);border:1px solid var(--rule)}
+/* growth animation: wrappers carry no transform attribute, so CSS transforms are safe */
+.anim .stem{stroke-dasharray:1;animation:draw .9s ease-out var(--d) both}
+.anim .grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,.7,.3,1) var(--d) both}
+.anim .open{transform-box:fill-box;transform-origin:50% 50%;animation:open .9s cubic-bezier(.2,.7,.3,1) var(--d) both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes grow{from{transform:scale(.2);opacity:.2}to{transform:none;opacity:1}}
+@keyframes open{from{transform:scale(.15) rotate(-30deg);opacity:.2}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.anim *{animation:none!important}}
