@@ -46,8 +46,7 @@ export function Bouquetier() {
     flush: state.flush,
   }
 
-  const onSeedCommitted = useEffectEvent((seed: string) => {
-    setSeedDraft(seed)
+  const syncHash = useEffectEvent((seed: string) => {
     try {
       history.replaceState(null, '', '#' + seed)
     } catch {
@@ -56,7 +55,7 @@ export function Bouquetier() {
   })
 
   useEffect(() => {
-    onSeedCommitted(state.seed)
+    syncHash(state.seed)
   }, [state.seed])
 
   useEffect(() => {
@@ -68,6 +67,7 @@ export function Bouquetier() {
   }, [])
 
   function update(partial: Partial<BouquetierState>, animate = true) {
+    if (partial.seed !== undefined) setSeedDraft(partial.seed)
     setState((s) => ({ ...s, ...partial }))
     if (animate) setPlayAnim(true)
   }
