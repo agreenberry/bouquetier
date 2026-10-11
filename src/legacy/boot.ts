@@ -1,56 +1,22 @@
 // @ts-nocheck
 /* Literal port of legacy-index.html script. */
 import { freshSeed, rngFrom } from '../lib/rng'
+import {
+  BLOOMS,
+  G,
+  HARMONIES,
+  INK,
+  WHITE,
+  buildScheme,
+  clashes,
+  deepOf,
+  hue,
+  mix,
+} from '../lib/colour'
 export function boot() {
 /* randomness: src/lib/rng.ts */
 
-/* ---------- colour ---------- */
-const INK='#2B3046';
-function hx(h){h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))}
-function toHex(c){return'#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('')}
-function mix(a,b,t){const A=hx(a),B=hx(b);return toHex(A.map((v,i)=>v+(B[i]-v)*t))}
-function hue(h){const[r,g,b]=hx(h).map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(d<.02)return null;let H;
-  if(mx===r)H=((g-b)/d)%6;else if(mx===g)H=(b-r)/d+2;else H=(r-g)/d+4;H*=60;return H<0?H+360:H}
-function hueDist(a,b){const d=Math.abs(a-b)%360;return d>180?360-d:d}
-const BLOOMS=[
-  {id:'delphinium',name:'Delphinium',hex:'#8BA0D2',deep:'#4E66A3',w:2.2},
-  {id:'larkspur',name:'Larkspur',hex:'#B7A9D9',w:1},
-  {id:'cosmos',name:'Cosmos',hex:'#E58FA6',deep:'#B5476A',w:1.2},
-  {id:'blush',name:'Blush',hex:'#F3C3C4',w:1},
-  {id:'poppy',name:'Poppy',hex:'#E2683F',deep:'#B04A2C',w:.8},
-  {id:'marigold',name:'Marigold',hex:'#EFA33E',w:.8},
-  {id:'butter',name:'Butter',hex:'#F4D57E',w:.8},
-  {id:'crimson',name:'Crimson bud',hex:'#A3303E',w:.6}];
-const WHITE={id:'white',name:'Petal white',hex:'#FFFFFF',deep:'#9AA6C0'};
-const G={sage:'#A3B48A',fern:'#6E8A5A',stem:'#34503D'};
-function deepOf(c){return c.deep||mix(c.hex,INK,.42)}
-const CLASH=[['poppy','cosmos'],['poppy','crimson'],['marigold','crimson']];
-function clashes(a,b){const x=a.id.split('-')[0],y=b.id.split('-')[0];return CLASH.some(([p,q])=>(x===p&&y===q)||(x===q&&y===p))}
-const HARMONIES={any:'Any',analogous:'Analogous',complementary:'Complementary',split:'Split-complementary',triadic:'Triadic',mono:'Monochrome'};
-
-function buildScheme(rng,harmony,keyId){
-  const key=keyId!=='any'?BLOOMS.find(b=>b.id===keyId):rng.weighted(BLOOMS,BLOOMS.map(b=>b.w));
-  if(harmony==='any')harmony=rng.weighted(['analogous','complementary','split','triadic','mono'],[3,3,2,1.5,1]);
-  const hk=hue(key.hex);
-  const others=BLOOMS.filter(b=>b!==key&&!clashes(b,key)).map(b=>({b,d:hueDist(hk,hue(b.hex))}));
-  const tint={id:key.id+'-light',name:key.name+', light',hex:mix(key.hex,'#FFFFFF',.45),deep:deepOf(key)};
-  const shade={id:key.id+'-deep',name:key.name+', deep',hex:deepOf(key),deep:mix(deepOf(key),INK,.4)};
-  let support,accent,note='';
-  if(harmony==='mono'){support=tint;accent=shade;note='One hue at three values: the key, a light tint and a deep shade. White and green carry the rest.'}
-  else{
-    const near=others.filter(o=>o.d<=60).sort((a,b)=>a.d-b.d).map(o=>o.b);
-    if(near.length)support=rng.pick(near.slice(0,2));else{support=tint;note=`Nothing in the palette sits within 60° of ${key.name}, so a light tint of it supports. `}
-    let pool=others.filter(o=>o.b!==support&&!clashes(o.b,support));
-    if(harmony==='analogous')pool=pool.filter(o=>o.d>20&&o.d<=95);
-    if(harmony==='complementary')pool=pool.filter(o=>o.d>=145);
-    if(harmony==='split')pool=pool.filter(o=>o.d>=105&&o.d<145);
-    if(harmony==='triadic')pool=pool.filter(o=>Math.abs(o.d-120)<=40);
-    if(pool.length)accent=rng.pick(pool).b;
-    else{accent={id:'fern-accent',name:'Fern green',hex:'#6E8A5A',deep:'#34503D'};
-      note+=`The meadow palette has no ${HARMONIES[harmony].toLowerCase()} partner for ${key.name}. Its true opposite is green, so the accents are green and the foliage carries the contrast.`}
-  }
-  return{harmony,key,keyLight:{...key,id:key.id+'-soft',name:key.name+', soft',hex:mix(key.hex,'#FFFFFF',.22)},support,accent,note};
-}
+/* colour: src/lib/colour.ts */
 
 /* ---------- geometry ---------- */
 const D2R=Math.PI/180;
