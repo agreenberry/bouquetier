@@ -1,5 +1,7 @@
 import type { Scheme } from './colour'
 
+export type Point = { x: number; y: number }
+
 export type GenerateOptions = {
   seed: string
   harmony: string
