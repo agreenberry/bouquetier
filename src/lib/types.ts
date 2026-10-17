@@ -2,6 +2,31 @@ import type { Scheme } from './colour'
 
 export type Point = { x: number; y: number }
 
+export type Shape = {
+  label: string
+  a: [number, number]
+  env: (t: number) => number
+  near?: (t: number) => number
+  focal: { t: number; f: number }
+  stand?: { x: number; y: number }
+  greenReach?: [number, number]
+}
+
+export type FlushRecipe = {
+  label: string
+  focal: number[]
+  sec: number[][]
+  line: number
+  filler: number
+  accent: number
+  green: number
+  scale: number
+  reach?: number
+  wisps?: number
+  drapes?: number
+  bloom?: number
+}
+
 export type GenerateOptions = {
   seed: string
   harmony: string
