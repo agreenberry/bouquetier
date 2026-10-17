@@ -1,4 +1,4 @@
-import type { Scheme } from './colour'
+import type { BloomColour, Scheme } from './colour'
 
 export type Point = { x: number; y: number }
 
@@ -43,10 +43,43 @@ export type RuleCheck = {
 
 export type FormTally = Record<string, { n: number; c: Set<string> }>
 
+export type ItemRole =
+  | 'focal'
+  | 'line'
+  | 'secondary'
+  | 'accent'
+  | 'filler'
+  | 'wisp'
+  | 'fill'
+  | 'greenery'
+  | 'drape'
+
+export type ItemFamily = 'key' | 'support' | 'accent' | 'neutral'
+
+export type Item = {
+  role: ItemRole
+  form: string
+  x: number
+  y: number
+  th: number
+  rho: number
+  z: number
+  R?: number
+  col?: BloomColour | null
+  fam?: ItemFamily
+  back?: boolean
+  tag?: string
+  preset?: { b0: Point; c0: Point; end: Point }
+  b0?: Point
+  c0?: Point
+  end?: Point
+  tilt?: number
+}
+
 export type GenerateResult = {
   svg: string
   S: Scheme
-  items: Array<Record<string, unknown>>
+  items: Item[]
   shares: Record<string, number>
   checks: RuleCheck[]
   recolour: boolean
