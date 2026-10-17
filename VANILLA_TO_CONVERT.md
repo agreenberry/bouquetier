@@ -4,10 +4,10 @@ These files are still mostly the original single-page script: dense style, littl
 
 ## Needs conversion
 
-- [ ] `src/lib/generate.ts` — arrangement / placement / stems / SVG assembly / recipe checks (includes stem `stroke-width`)
-- [ ] `src/lib/forms.ts` — bloom heads, spikes, filler, accents, wisps, greenery
-- [ ] `src/lib/geometry.ts` — path helpers, petals, `P` / `CIR`
-- [ ] `src/lib/arrangement.ts` — `SHAPES`, `FLUSH`, binding point, display names
+- [x] `src/lib/generate.ts` — arrangement / placement / stems / SVG assembly / recipe checks (includes stem `stroke-width`)
+- [x] `src/lib/forms.ts` — bloom heads, spikes, filler, accents, wisps, greenery
+- [x] `src/lib/geometry.ts` — path helpers, petals, `P` / `CIR`
+- [x] `src/lib/arrangement.ts` — `SHAPES`, `FLUSH`, binding point, display names
 
 ## Reference only (not runtime)
 
