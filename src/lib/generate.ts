@@ -3,7 +3,7 @@ import { rngFrom } from './rng'
 import { G, INK, buildScheme, clashes, deepOf, mix } from './colour'
 import type { BloomColour } from './colour'
 import { D2R, f2, d, qpt, qtan, clampUp, petalD, P, CIR, line } from './geometry'
-import { HEADS, TOPDOWN, spike, filler, accentHead, wisp, greenery } from './forms'
+import { HEADS, TOPDOWN, spike, filler, accentHead, wisp, greenery, leafSprig } from './forms'
 import { B, SHAPES as FAN_SHAPES, FLUSH, NAMES, MAIN_K } from './arrangement'
 import { GARLANDS, GARLAND_SIZE, garlandShape } from './garland-path'
 import { generateGarland } from './garland'
@@ -664,18 +664,7 @@ function generate(o: GenerateOptions): GenerateResult {
           ? filler(it.x, it.y, it.R!, null, rng, 'breath', it.tilt!)
           : it.form === 'tiny'
             ? `<g transform="translate(${f2(it.x)} ${f2(it.y)}) rotate(${f2(it.tilt! * 0.5)})">${accentHead(it.R!, it.col as BloomColour, rng, 'forgetme')}</g>`
-            : [-28, 0, 28]
-                .map((o2) =>
-                  P(
-                    petalD(it.R! * 1.5, it.R! * 0.38, 'point'),
-                    mix(G.sage, G.fern, rng.range(0, 0.6)),
-                    G.stem,
-                    0.4,
-                    'leaf',
-                    `translate(${f2(it.x)} ${f2(it.y)}) rotate(${f2(clampUp(it.tilt! + o2 + rng.range(-8, 8)))})`,
-                  ),
-                )
-                .join('')
+            : leafSprig(it.x, it.y, it.R!, it.tilt!, rng)
     else if (it.role === 'filler')
       inner = filler(it.x, it.y, it.R!, it.col as BloomColour | null, rng, it.form, it.tilt!)
     else if (it.role === 'accent')

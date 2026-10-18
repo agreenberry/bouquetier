@@ -105,3 +105,21 @@ textarea#svgout{width:100%;height:6rem;font:.7rem ui-monospace,monospace;backgro
 @keyframes open{from{transform:scale(.15) rotate(-30deg);opacity:.2}to{transform:none;opacity:1}}
 @keyframes arrive{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.anim *{animation:none!important}}
+.site-nav{display:flex;gap:.75rem;margin-left:auto}
+.site-nav a{color:var(--delph-text);text-decoration:none}
+.site-nav a[aria-current="page"]{border-bottom:1px solid var(--delph-text)}
+.flower-bench{display:grid;grid-template-columns:9rem minmax(0,1fr);gap:1.25rem;align-items:start}
+.flower-index{position:sticky;top:1rem;display:grid;gap:.35rem}
+.flower-index a{color:var(--ink-soft);text-decoration:none;background:var(--card);border:1px solid var(--rule);padding:.35rem .6rem}
+.flower-index a:hover,.flower-index a:focus-visible{border-color:var(--delph-text);color:var(--delph-text)}
+.flower-group{scroll-margin-top:1rem;margin-bottom:1.5rem}
+.flower-group h2{font:.72rem var(--f-sc);letter-spacing:.08em;color:var(--ink-soft);margin:0 0 .6rem;font-weight:400}
+.flower-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.flower-card{background:var(--card);border:1px solid var(--rule);margin:0;padding:.65rem .65rem .45rem;text-align:center}
+.flower-card svg{width:100%;height:auto;display:block}
+.flower-card figcaption{font:1.2rem/1.2 var(--f-script);color:var(--delph-text);margin-top:.25rem}
+@media (max-width:40rem){
+  .flower-bench{grid-template-columns:minmax(0,1fr)}
+  .flower-index{position:static;display:flex;gap:.35rem;overflow-x:auto}
+  .flower-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

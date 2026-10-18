@@ -497,5 +497,20 @@ function greenery(
   return s
 }
 
-export { sepals, centreFor, HEADS, TOPDOWN, spike, filler, accentHead, wisp, greenery }
+function leafSprig(x: number, y: number, R: number, tilt: number, rng: Rng): string {
+  return [-28, 0, 28]
+    .map((offset) =>
+      P(
+        petalD(R * 1.5, R * 0.38, 'point'),
+        mix(G.sage, G.fern, rng.range(0, 0.6)),
+        G.stem,
+        0.4,
+        'leaf',
+        `translate(${f2(x)} ${f2(y)}) rotate(${f2(clampUp(tilt + offset + rng.range(-8, 8)))})`,
+      ),
+    )
+    .join('')
+}
+
+export { sepals, centreFor, HEADS, TOPDOWN, spike, filler, accentHead, wisp, greenery, leafSprig }
 export type { HeadFn }

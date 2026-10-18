@@ -7,6 +7,7 @@ import { Controls } from './Controls'
 import { Method } from './Method'
 import { Recipe } from './Recipe'
 import { SisterThumbs } from './SisterThumbs'
+import { SiteHeader } from './SiteHeader'
 
 function readSeedFromHash(): string {
   try {
@@ -113,15 +114,10 @@ export function Bouquetier() {
 
   return (
     <div className="wrap">
-      <header>
-        <h1>Bouquetier</h1>
-        <span className="sub">arranged by rule, grown by chance</span>
-        <p>
-          Every bouquet is drawn from scratch: each petal, centre, stem and leaf is its own vector
-          path in the meadow palette. Chance picks the forms and positions; the florist&apos;s rules
-          below decide what is allowed.
-        </p>
-      </header>
+      <SiteHeader
+        current="bouquet"
+        lede="Every bouquet is drawn from scratch: each petal, centre, stem and leaf is its own vector path in the meadow palette. Chance picks the forms and positions; the florist's rules below decide what is allowed."
+      />
 
       <div className="main">
         <div className="left">

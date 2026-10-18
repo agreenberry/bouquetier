@@ -1,0 +1,86 @@
+<h2>One page, side list scrolls to the group</h2>
+<p class="subtitle">Click Focal, Line, Filler, Accent, or Greenery. The list stays put and the page moves to that section. Every flower is on this same page.</p>
+
+<style>
+  .bench { background:#F6F8FC; color:#2B3046; font-family:Georgia, serif; border:1px solid #DCE3F2; padding:16px 16px 28px; }
+  .bench header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid #DCE3F2; padding-bottom:8px; margin-bottom:14px; }
+  .bench h3 { margin:0; font-weight:400; font-size:22px; }
+  .bench .navlinks { color:#4E66A3; font-size:14px; }
+  .bench .layout { display:grid; grid-template-columns:132px 1fr; gap:16px; align-items:start; }
+  .bench aside { position:sticky; top:0; display:flex; flex-direction:column; gap:6px; background:#F6F8FC; padding-bottom:8px; }
+  .bench aside a { display:block; background:#fff; border:1px solid #DCE3F2; color:#5A6278; text-decoration:none; padding:6px 8px; font-size:13px; }
+  .bench aside a:hover, .bench aside a:focus { border-color:#4E66A3; color:#4E66A3; }
+  .bench section { scroll-margin-top:12px; margin-bottom:22px; }
+  .bench section:target h4 { color:#4E66A3; }
+  .bench h4 { margin:0 0 8px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#5A6278; font-weight:400; }
+  .bench .grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+  .bench .card { background:#fff; border:1px solid #DCE3F2; padding:8px; text-align:center; font-size:13px; }
+  .bloom { width:42px; height:42px; border-radius:50%; background:#E58FA6; margin:0 auto 6px; }
+  .spire { width:10px; height:48px; border-radius:8px; background:#E58FA6; margin:0 auto 6px; }
+  .cluster { width:42px; height:28px; border-radius:40%; background:#E58FA6; margin:8px auto 6px; }
+  .white { background:#fff; border:1px solid #DCE3F2; }
+  .leaf { width:18px; height:42px; border-radius:40% 40% 50% 50%; background:#6E8A5A; margin:0 auto 6px; }
+  .berry { width:36px; height:36px; border-radius:50%; background:#A3303E; margin:4px auto 6px; }
+</style>
+
+<div class="bench">
+  <header>
+    <h3>Bouquetier</h3>
+    <div class="navlinks">Bouquet · Flowers</div>
+  </header>
+  <div class="layout">
+    <aside>
+      <a href="#focal">Focal</a>
+      <a href="#line">Line</a>
+      <a href="#filler">Filler</a>
+      <a href="#accent">Accent</a>
+      <a href="#greenery">Greenery</a>
+    </aside>
+    <div>
+      <section id="focal">
+        <h4>Focal</h4>
+        <div class="grid">
+          <div class="card"><div class="bloom"></div>Peony</div>
+          <div class="card"><div class="bloom"></div>Ranunculus</div>
+          <div class="card"><div class="bloom"></div>Anemone</div>
+          <div class="card"><div class="bloom"></div>Cosmos</div>
+          <div class="card"><div class="bloom"></div>Daisy</div>
+          <div class="card"><div class="bloom"></div>Tulip</div>
+        </div>
+      </section>
+      <section id="line">
+        <h4>Line</h4>
+        <div class="grid">
+          <div class="card"><div class="spire"></div>Larkspur spire</div>
+          <div class="card"><div class="spire"></div>Veronica spire</div>
+        </div>
+      </section>
+      <section id="filler">
+        <h4>Filler</h4>
+        <div class="grid">
+          <div class="card"><div class="cluster white"></div>Baby’s breath</div>
+          <div class="card"><div class="cluster"></div>Yarrow</div>
+          <div class="card"><div class="cluster"></div>Flower sprays</div>
+          <div class="card"><div class="bloom" style="width:28px;height:28px"></div>tiny blooms</div>
+          <div class="card"><div class="leaf"></div>leaf sprigs</div>
+        </div>
+      </section>
+      <section id="accent">
+        <h4>Accent</h4>
+        <div class="grid">
+          <div class="card"><div class="berry"></div>Berries</div>
+          <div class="card"><div class="bloom" style="width:28px;height:34px;border-radius:40% 40% 50% 50%"></div>Buds</div>
+          <div class="card"><div class="cluster"></div>Forget-me-nots</div>
+        </div>
+      </section>
+      <section id="greenery">
+        <h4>Greenery</h4>
+        <div class="grid">
+          <div class="card"><div class="leaf"></div>Fern</div>
+          <div class="card"><div class="leaf" style="border-radius:50%;width:28px;height:28px"></div>Eucalyptus</div>
+          <div class="card"><div class="leaf" style="width:8px"></div>Willow</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
