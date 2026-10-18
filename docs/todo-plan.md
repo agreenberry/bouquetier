@@ -89,7 +89,7 @@ This is open-ended. Identify which flower forms look least polished, then refine
 
 **Good candidates to improve first:** Tulip (only 3 panels, reads a bit flat), Cosmos (veins are very uniform), Daisy (petals are all the same length).
 
-### 🟡 Create bouquet around a shape (circle, corner, square)
+### 🟡 Create bouquet around a shape (circle, corner, square, archway, triangle)
 
 Add new shape envelopes that arrange flowers around the perimeter of a geometric form rather than filling it.
 
