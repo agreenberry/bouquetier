@@ -4,7 +4,9 @@ import { G, INK, buildScheme, clashes, deepOf, mix } from './colour'
 import type { BloomColour } from './colour'
 import { D2R, f2, d, qpt, qtan, clampUp, petalD, P, CIR, line } from './geometry'
 import { HEADS, TOPDOWN, spike, filler, accentHead, wisp, greenery } from './forms'
-import { B, SHAPES, FLUSH, NAMES, MAIN_K } from './arrangement'
+import { B, SHAPES as FAN_SHAPES, FLUSH, NAMES, MAIN_K } from './arrangement'
+import { GARLANDS } from './garland-path'
+import { generateGarland } from './garland'
 import type {
   FlushRecipe,
   GenerateOptions,
@@ -12,6 +14,7 @@ import type {
   Item,
   ItemFamily,
   Point,
+  Shape,
 } from './types'
 
 type PlacedEntry = { x: number; y: number; r: number; main?: boolean }
@@ -28,9 +31,13 @@ type FocalPos = {
 
 type BodyFragment = { z: number; rho: number; s: string }
 
+const SHAPES: Record<string, Shape> = { ...FAN_SHAPES, ...GARLANDS }
+
 function generate(o: GenerateOptions): GenerateResult {
   const rng = rngFrom(o.seed)
   const sh = SHAPES[o.shape]
+  if (sh?.kind === 'garland') return generateGarland(o, sh)
+  if (!sh) throw new Error(`Unknown shape ${o.shape}`)
   const fl: FlushRecipe = { ...FLUSH[o.flush] }
   const sc = fl.scale
   if (o.shape === 'spray' && fl.reach) fl.reach = Math.max(fl.reach, 0.85)

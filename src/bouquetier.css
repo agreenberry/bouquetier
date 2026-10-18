@@ -94,7 +94,10 @@ textarea#svgout{width:100%;height:6rem;font:.7rem ui-monospace,monospace;backgro
 .anim .stem{stroke-dasharray:1;animation:draw .9s ease-out var(--d) both}
 .anim .grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,.7,.3,1) var(--d) both}
 .anim .open{transform-box:fill-box;transform-origin:50% 50%;animation:open .9s cubic-bezier(.2,.7,.3,1) var(--d) both}
+.anim .arrive{transform-box:fill-box;transform-origin:50% 50%;animation:arrive .8s cubic-bezier(.2,.7,.3,1) var(--d) both}
+.anim .arrive .stem{stroke-dasharray:none;animation:none}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes grow{from{transform:scale(.2);opacity:.2}to{transform:none;opacity:1}}
 @keyframes open{from{transform:scale(.15) rotate(-30deg);opacity:.2}to{transform:none;opacity:1}}
+@keyframes arrive{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.anim *{animation:none!important}}

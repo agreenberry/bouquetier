@@ -2,7 +2,8 @@ import type { BloomColour, Scheme } from './colour'
 
 export type Point = { x: number; y: number }
 
-export type Shape = {
+export type FanShape = {
+  kind: 'fan'
   label: string
   a: [number, number]
   env: (t: number) => number
@@ -11,6 +12,23 @@ export type Shape = {
   stand?: { x: number; y: number }
   greenReach?: [number, number]
 }
+
+export type GarlandPoint = {
+  x: number
+  y: number
+  tangent: number
+  outward: number
+}
+
+export type GarlandShape = {
+  kind: 'garland'
+  label: string
+  length: number
+  closed: boolean
+  at: (u: number, lateral: number) => GarlandPoint
+}
+
+export type Shape = FanShape | GarlandShape
 
 export type FlushRecipe = {
   label: string

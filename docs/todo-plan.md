@@ -12,7 +12,7 @@ Each item from `TODO.md`, rated for friction, broken into steps, and ordered by 
 
 ---
 
-## Phase 1: Foundation work (do first — unblocks almost everything else)
+## Phase 1: Foundation work (do first — unblocks almost everything else) ✅
 
 ### 🔴 Convert vanilla JS modules to proper TypeScript
 

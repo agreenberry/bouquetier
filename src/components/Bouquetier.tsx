@@ -151,7 +151,10 @@ export function Bouquetier() {
             onSeedDraft={setSeedDraft}
             onSeedCommit={onSeedChange}
             onUpdate={update}
-            onAnimateChange={(animate) => setState((s) => ({ ...s, animate }))}
+            onAnimateChange={(animate) => {
+              setState((s) => ({ ...s, animate }))
+              if (animate) setPlayAnim(true)
+            }}
             onCopy={copySvg}
           />
           <Recipe

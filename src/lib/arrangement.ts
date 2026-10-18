@@ -1,6 +1,6 @@
 /* Shape envelopes, flush recipes, and display names. */
 import { D2R } from './geometry'
-import type { FlushRecipe, Point, Shape } from './types'
+import type { FanShape, FlushRecipe, Point } from './types'
 
 /* ---------- arrangement ---------- */
 const B: Point = { x: 320, y: 612 }
@@ -17,8 +17,9 @@ function dome(
   return { near: (t: number) => cut(t)[0], env: (t: number) => cut(t)[1] }
 }
 
-const SHAPES: Record<string, Shape> = {
+const SHAPES: Record<string, FanShape> = {
   posy: {
+    kind: 'fan',
     label: 'Round posy',
     a: [-54, 54],
     ...dome(235, 200),
@@ -26,12 +27,14 @@ const SHAPES: Record<string, Shape> = {
     greenReach: [0.92, 1.12],
   },
   hogarth: {
+    kind: 'fan',
     label: 'Asymmetric',
     a: [-32, 72],
     env: (t: number) => (t < 0 ? 330 + 130 * (-t / 32) : 330 - 80 * (t / 72)),
     focal: { t: 9, f: 0.52 },
   },
   spray: {
+    kind: 'fan',
     label: 'Tall spray',
     a: [-17, 17],
     near: () => 80,
