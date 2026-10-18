@@ -115,11 +115,22 @@ textarea#svgout{width:100%;height:6rem;font:.7rem ui-monospace,monospace;backgro
 .flower-group{scroll-margin-top:1rem;margin-bottom:1.5rem}
 .flower-group h2{font:.72rem var(--f-sc);letter-spacing:.08em;color:var(--ink-soft);margin:0 0 .6rem;font-weight:400}
 .flower-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.flower-card-link{color:inherit;text-decoration:none;display:block}
+.flower-card-link:hover .flower-card,.flower-card-link:focus-visible .flower-card{border-color:var(--delph-text)}
 .flower-card{background:var(--card);border:1px solid var(--rule);margin:0;padding:.65rem .65rem .45rem;text-align:center}
 .flower-card svg{width:100%;height:auto;display:block}
 .flower-card figcaption{font:1.2rem/1.2 var(--f-script);color:var(--delph-text);margin-top:.25rem}
+.flower-back{margin:0}
+.flower-back a{color:var(--delph-text)}
+.flower-title{font:400 1.8rem/1.1 var(--f-display);margin:0}
+.flower-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;align-items:start}
+.flower-detail{background:var(--card);border:1px solid var(--rule);padding:.7rem .7rem .55rem;min-width:0}
+.flower-detail h3{font:.72rem var(--f-sc);letter-spacing:.08em;color:var(--ink-soft);margin:0 0 .5rem;font-weight:400}
+.flower-detail svg{width:100%;height:auto;display:block}
+.flower-detail .pending{min-height:10rem;display:grid;place-items:center;margin:0}
 @media (max-width:40rem){
   .flower-bench{grid-template-columns:minmax(0,1fr)}
   .flower-index{position:static;display:flex;gap:.35rem;overflow-x:auto}
   .flower-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flower-details{grid-template-columns:minmax(0,1fr)}
 }

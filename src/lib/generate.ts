@@ -1,8 +1,8 @@
 /* Arrangement generate(), recipe tallies, and rule checks. Florist rule comments preserved. */
 import { rngFrom } from './rng'
-import { G, INK, buildScheme, clashes, deepOf, mix } from './colour'
+import { G, buildScheme, clashes, deepOf, mix } from './colour'
 import type { BloomColour } from './colour'
-import { D2R, f2, d, qpt, qtan, clampUp, petalD, P, CIR, line } from './geometry'
+import { D2R, f2, d, qpt, qtan, clampUp, petalD, P } from './geometry'
 import { HEADS, TOPDOWN, spike, filler, accentHead, wisp, greenery, leafSprig } from './forms'
 import { B, SHAPES as FAN_SHAPES, FLUSH, NAMES, MAIN_K } from './arrangement'
 import { GARLANDS, GARLAND_SIZE, garlandShape } from './garland-path'
@@ -35,14 +35,15 @@ const SHAPES: Record<string, Shape> = { ...FAN_SHAPES, ...GARLANDS }
 
 function generate(o: GenerateOptions): GenerateResult {
   const rng = rngFrom(o.seed)
-  const sh = SHAPES[o.shape]
-  if (sh?.kind === 'garland') {
+  const found = SHAPES[o.shape]
+  if (found?.kind === 'garland') {
     const defaults = GARLAND_SIZE[o.shape as keyof typeof GARLAND_SIZE]
     const sized = garlandShape(o.shape, o.width ?? defaults.width, o.height ?? defaults.height)
     if (!sized) throw new Error(`Unknown shape ${o.shape}`)
     return generateGarland(o, sized)
   }
-  if (!sh) throw new Error(`Unknown shape ${o.shape}`)
+  if (!found) throw new Error(`Unknown shape ${o.shape}`)
+  const sh = found
   const fl: FlushRecipe = { ...FLUSH[o.flush] }
   const sc = fl.scale
   if (o.shape === 'spray' && fl.reach) fl.reach = Math.max(fl.reach, 0.85)
@@ -109,7 +110,7 @@ function generate(o: GenerateOptions): GenerateResult {
   }
 
   function spotMain(
-    n: number,
+    _n: number,
     _i: number,
     fr: [number, number],
     r: number,

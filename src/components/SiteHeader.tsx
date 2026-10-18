@@ -1,10 +1,12 @@
-import type { AppPage } from '../lib/pages'
+import type { SitePage } from '../lib/pages'
 import { bouquetHref, galleryHref } from '../lib/pages'
 
-export function SiteHeader({ current, lede }: { current: AppPage; lede: string }) {
+export function SiteHeader({ current, lede }: { current: SitePage; lede: string }) {
   return (
     <header>
-      <h1>Bouquetier</h1>
+      <a href={bouquetHref()} aria-current={current === 'bouquet' ? 'page' : undefined}>
+        <h1>Bouquetier</h1>
+      </a>
       <span className="sub">
         {current === 'gallery' ? 'the flowers on hand' : 'arranged by rule, grown by chance'}
       </span>

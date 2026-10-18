@@ -1,0 +1,50 @@
+import { CATALOG, GALLERY_GROUPS, type CatalogId } from '../lib/catalog'
+import { galleryHref } from '../lib/pages'
+import { flowerViews } from '../lib/specimen'
+import { SiteHeader } from './SiteHeader'
+
+function Drawing({ title, svg }: { title: string; svg: string | null }) {
+  return (
+    <section className="flower-detail">
+      <h3>{title}</h3>
+      {svg ? (
+        <div dangerouslySetInnerHTML={{ __html: svg }} />
+      ) : (
+        <p className="note pending">This view did not draw.</p>
+      )}
+    </section>
+  )
+}
+
+export function FlowerDetails({ id }: { id: CatalogId }) {
+  const entry = CATALOG.find((flower) => flower.id === id)
+  const group = GALLERY_GROUPS.find((item) => item.id === entry?.group)
+  let views: { bloom: string; stem: string } | null = null
+  try {
+    views = flowerViews(id)
+  } catch {
+    views = null
+  }
+
+  return (
+    <div className="wrap">
+      <SiteHeader
+        current="gallery"
+        lede="The bloom on its own, then on a stem. A side view will join these."
+      />
+      <p className="flower-back">
+        <a href={galleryHref()}>All flowers</a>
+      </p>
+      <h2 className="flower-title">{entry?.name ?? id}</h2>
+      {group ? <p className="lbl">{group.label}</p> : null}
+      <div className="flower-details">
+        <Drawing title="Bloom" svg={views?.bloom ?? null} />
+        <Drawing title="On a stem" svg={views?.stem ?? null} />
+        <section className="flower-detail">
+          <h3>Side view</h3>
+          <p className="note pending">Side view comes later.</p>
+        </section>
+      </div>
+    </div>
+  )
+}
