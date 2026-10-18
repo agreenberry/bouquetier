@@ -1,24 +1,24 @@
-import { entriesIn, GALLERY_GROUPS } from '../lib/catalog'
+import { entriesIn, HERBARIUM_GROUPS } from '../lib/catalog'
 import { FlowerCard } from './FlowerCard'
 import { SiteHeader } from './SiteHeader'
 
-export function Gallery() {
+export function Herbarium() {
   return (
     <div className="wrap">
       <SiteHeader
-        current="gallery"
+        current="herbarium"
         lede="Each form, drawn once, so a change in the drawing shows up here."
       />
       <div className="flower-bench">
         <nav className="flower-index" aria-label="Flower groups">
-          {GALLERY_GROUPS.map((group) => (
+          {HERBARIUM_GROUPS.map((group) => (
             <a key={group.id} href={`#${group.id}`}>
               {group.label}
             </a>
           ))}
         </nav>
         <div>
-          {GALLERY_GROUPS.map((group) => (
+          {HERBARIUM_GROUPS.map((group) => (
             <section key={group.id} id={group.id} className="flower-group">
               <h2>{group.label}</h2>
               <div className="flower-grid">

@@ -1,5 +1,5 @@
-import { CATALOG, GALLERY_GROUPS, type CatalogId } from '../lib/catalog'
-import { galleryHref } from '../lib/pages'
+import { CATALOG, HERBARIUM_GROUPS, type CatalogId } from '../lib/catalog'
+import { herbariumHref } from '../lib/pages'
 import { flowerViews } from '../lib/specimen'
 import { SiteHeader } from './SiteHeader'
 
@@ -18,7 +18,7 @@ function Drawing({ title, svg }: { title: string; svg: string | null }) {
 
 export function FlowerDetails({ id }: { id: CatalogId }) {
   const entry = CATALOG.find((flower) => flower.id === id)
-  const group = GALLERY_GROUPS.find((item) => item.id === entry?.group)
+  const group = HERBARIUM_GROUPS.find((item) => item.id === entry?.group)
   let views: { bloom: string; stem: string } | null = null
   try {
     views = flowerViews(id)
@@ -29,11 +29,11 @@ export function FlowerDetails({ id }: { id: CatalogId }) {
   return (
     <div className="wrap">
       <SiteHeader
-        current="gallery"
+        current="herbarium"
         lede="The bloom on its own, then on a stem. A side view will join these."
       />
       <p className="flower-back">
-        <a href={galleryHref()}>All flowers</a>
+        <a href={herbariumHref()}>Herbarium</a>
       </p>
       <h2 className="flower-title">{entry?.name ?? id}</h2>
       {group ? <p className="lbl">{group.label}</p> : null}

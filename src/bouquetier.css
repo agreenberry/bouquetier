@@ -77,7 +77,7 @@ button:focus-visible,.seedrow input:focus-visible,.thumb:focus-visible,.size inp
 .checks li{display:grid;grid-template-columns:1rem minmax(0,1fr);gap:.35rem}
 .ok{color:var(--fern-text)} .no{color:var(--poppy-text)}
 .checks .v{font:600 .82rem var(--f-fig);font-variant-numeric:tabular-nums}
-.gallery{display:grid;gap:.5rem}
+.sisters{display:grid;gap:.5rem}
 .left{display:grid;gap:1rem;min-width:0}
 .thumbs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem}
 @media (max-width:40rem){.thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}

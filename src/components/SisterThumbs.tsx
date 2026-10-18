@@ -15,7 +15,7 @@ export function SisterThumbs({ options, reduceMotion, onPick, stageRef }: Props)
   const sisters = Array.from({ length: 6 }, () => freshSeed(rr.r))
 
   return (
-    <section className="gallery" aria-label="Sister posies">
+    <section className="sisters" aria-label="Sister posies">
       <p className="lbl">Six more from the same rules · choose one to bring it forward</p>
       <div className="thumbs" id="thumbs">
         {sisters.map((s) => {

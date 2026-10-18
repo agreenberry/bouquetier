@@ -1,6 +1,6 @@
 import { NAMES } from './arrangement'
 
-export const GALLERY_GROUPS = [
+export const HERBARIUM_GROUPS = [
   { id: 'focal', label: 'Focal' },
   { id: 'line', label: 'Line' },
   { id: 'filler', label: 'Filler' },
@@ -31,11 +31,11 @@ const ROWS = [
 ] as const
 
 export type CatalogId = (typeof ROWS)[number][0]
-export type GalleryGroupId = (typeof ROWS)[number][1]
+export type HerbariumGroupId = (typeof ROWS)[number][1]
 
 export type CatalogEntry = {
   id: CatalogId
-  group: GalleryGroupId
+  group: HerbariumGroupId
   name: string
 }
 
@@ -45,6 +45,6 @@ export const CATALOG: CatalogEntry[] = ROWS.map(([id, group]) => ({
   name: NAMES[id] ?? id,
 }))
 
-export function entriesIn(group: GalleryGroupId): CatalogEntry[] {
+export function entriesIn(group: HerbariumGroupId): CatalogEntry[] {
   return CATALOG.filter((entry) => entry.group === group)
 }

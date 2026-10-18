@@ -1,4 +1,4 @@
-import { bouquetHref, galleryHref } from '../lib/pages'
+import { bouquetHref, herbariumHref } from '../lib/pages'
 import { SiteHeader } from './SiteHeader'
 
 export function MissingPage() {
@@ -8,7 +8,7 @@ export function MissingPage() {
       <p className="note">
         <a href={bouquetHref()}>Bouquet</a>
         {' · '}
-        <a href={galleryHref()}>Flowers</a>
+        <a href={herbariumHref()}>Herbarium</a>
       </p>
     </div>
   )
