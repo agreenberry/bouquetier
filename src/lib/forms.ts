@@ -2,6 +2,7 @@
 import type { BloomColour } from './colour'
 import { G, deepOf, hue, mix, INK } from './colour'
 import { D2R, f2, d, qpt, qtan, clampUp, petalD, P, CIR, line } from './geometry'
+import { peonyFace } from './peony'
 import type { Rng } from './rng'
 import type { Point } from './types'
 
@@ -34,35 +35,7 @@ type HeadFn = (R: number, c: BloomColour, rng: Rng) => string
 
 const HEADS: Record<string, HeadFn> = {
   peony(R, c, rng) {
-    let s = sepals(R, rng)
-    const dp = deepOf(c)
-    const layers: [number, number, number, number][] = [
-      [9, 1, 0.58, 0],
-      [8, 0.78, 0.52, 0.15],
-      [7, 0.56, 0.46, 0.28],
-      [5, 0.34, 0.38, 0.4],
-    ]
-    layers.forEach(([n, lf, wf, lt]) => {
-      const off = rng.range(0, 360)
-      for (let i = 0; i < n; i++) {
-        const L = R * lf * rng.range(0.88, 1.06)
-        const fill = mix(c.hex, '#FFFFFF', Math.max(0, lt + rng.range(-0.06, 0.06)))
-        s += P(
-          petalD(L, L * wf, 'round'),
-          fill,
-          mix(dp, fill, 0.2),
-          0.6,
-          'petal',
-          `rotate(${f2(off + (i * 360) / n + rng.range(-8, 8))})`,
-        )
-      }
-    })
-    for (let i = 0; i < 7; i++) {
-      const a = rng.range(0, 6.283)
-      const r = rng.range(0, R * 0.1)
-      s += CIR(Math.cos(a) * r, Math.sin(a) * r, R * 0.035, '#F4D57E', '#C99A3A', 0.4, 'centre')
-    }
-    return s
+    return peonyFace(R, c, rng)
   },
 
   ranunculus(R, c, rng) {

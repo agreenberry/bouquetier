@@ -19,7 +19,11 @@ function Drawing({ title, svg }: { title: string; svg: string | null }) {
 export function FlowerDetails({ id }: { id: CatalogId }) {
   const entry = CATALOG.find((flower) => flower.id === id)
   const group = HERBARIUM_GROUPS.find((item) => item.id === entry?.group)
-  let views: { bloom: string; stem: string } | null = null
+  const lede =
+    id === 'peony'
+      ? 'The bloom on its own, then on a stem, then from the side.'
+      : 'The bloom on its own, then on a stem. A side view will join these.'
+  let views: { bloom: string; stem: string; side?: string } | null = null
   try {
     views = flowerViews(id)
   } catch {
@@ -30,7 +34,7 @@ export function FlowerDetails({ id }: { id: CatalogId }) {
     <div className="wrap">
       <SiteHeader
         current="herbarium"
-        lede="The bloom on its own, then on a stem. A side view will join these."
+        lede={lede}
       />
       <p className="flower-back">
         <a href={herbariumHref()}>Herbarium</a>
@@ -40,10 +44,14 @@ export function FlowerDetails({ id }: { id: CatalogId }) {
       <div className="flower-details">
         <Drawing title="Bloom" svg={views?.bloom ?? null} />
         <Drawing title="On a stem" svg={views?.stem ?? null} />
-        <section className="flower-detail">
-          <h3>Side view</h3>
-          <p className="note pending">Side view comes later.</p>
-        </section>
+        {views?.side ? (
+          <Drawing title="Side view" svg={views.side} />
+        ) : (
+          <section className="flower-detail">
+            <h3>Side view</h3>
+            <p className="note pending">Side view comes later.</p>
+          </section>
+        )}
       </div>
     </div>
   )

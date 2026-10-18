@@ -1,6 +1,7 @@
 import { BLOOMS, G, type BloomColour } from './colour'
 import { d } from './geometry'
 import { accentHead, filler, greenery, HEADS, leafSprig, spike, wisp } from './forms'
+import { peonyFace, peonyOnStem, peonySide } from './peony'
 import { rngFrom } from './rng'
 import type { CatalogId } from './catalog'
 import type { Point } from './types'
@@ -54,9 +55,14 @@ function fresh() {
   return rngFrom(SEED)
 }
 
-export function flowerViews(id: CatalogId): { bloom: string; stem: string } {
+export function flowerViews(id: CatalogId): { bloom: string; stem: string; side?: string } {
   switch (id) {
     case 'peony':
+      return {
+        bloom: frame(peonyFace(48, cosmos, fresh()), '-72 -72 144 144'),
+        stem: frame(peonyOnStem(cosmos, fresh()), '0 0 280 340'),
+        side: frame(peonySide(cosmos, fresh()), '24 48 232 276'),
+      }
     case 'ranunculus':
     case 'anemone':
     case 'cosmos':
