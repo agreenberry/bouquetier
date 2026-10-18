@@ -3,6 +3,7 @@ import { FLUSH, GARLAND_SIZE, SHAPES } from '../lib/generate'
 import { freshSeed } from '../lib/rng'
 import type { BouquetierState, GarlandId, ShapeSize } from '../lib/types'
 import { ChipGroup } from './ChipGroup'
+import { FocalFlowers } from './FocalFlowers'
 import { SizeSliders } from './SizeSliders'
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
   onSize: (shape: GarlandId, size: ShapeSize) => void
   onAnimateChange: (animate: boolean) => void
   onCopy: () => void
+  primaryFocal: string
 }
 
 export function Controls({
@@ -29,6 +31,7 @@ export function Controls({
   onSize,
   onAnimateChange,
   onCopy,
+  primaryFocal,
 }: Props) {
   return (
     <section className="box" aria-label="Controls">
@@ -86,6 +89,11 @@ export function Controls({
           ...BLOOMS.map((b) => [b.id, b.name, b.hex] as [string, string, string]),
         ]}
         onChange={(key) => onUpdate({ key })}
+      />
+      <FocalFlowers
+        primary={primaryFocal}
+        selected={state.focalMix ?? []}
+        onChange={(focalMix) => onUpdate({ focalMix })}
       />
       <ChipGroup
         id="shape"

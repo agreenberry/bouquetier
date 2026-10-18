@@ -1,120 +1,183 @@
-import { BLOOMS, G, type BloomColour } from './colour'
-import { d } from './geometry'
-import { accentHead, filler, greenery, HEADS, leafSprig, spike, wisp } from './forms'
-import { peonyFace, peonyOnStem, peonySide } from './peony'
-import { rngFrom } from './rng'
+import { BLOOMS, WHITE, type BloomColour } from './colour'
 import type { CatalogId } from './catalog'
-import type { Point } from './types'
+import { anemoneFace, anemoneOnStem, anemoneSide } from './flowers/anemone'
+import { berriesBloom, berriesOnStem, berriesSide } from './flowers/berries'
+import { breathBloom, breathOnStem, breathSide } from './flowers/breath'
+import { budsBloom, budsOnStem, budsSide } from './flowers/buds'
+import { cosmosFace, cosmosOnStem, cosmosSide } from './flowers/cosmos'
+import { daisyFace, daisyOnStem, daisySide } from './flowers/daisy'
+import { eucalyptusBloom, eucalyptusOnStem, eucalyptusSide } from './flowers/eucalyptus'
+import { fernBloom, fernOnStem, fernSide } from './flowers/fern'
+import { forgetmeBloom, forgetmeOnStem, forgetmeSide } from './flowers/forgetme'
+import { larkspurBloom, larkspurOnStem, larkspurSide } from './flowers/larkspur'
+import { leavesBloom, leavesOnStem, leavesSide } from './flowers/leaves'
+import { peonyFace, peonyOnStem, peonySide } from './peony'
+import { ranunculusFace, ranunculusOnStem, ranunculusSide } from './flowers/ranunculus'
+import { spraysBloom, spraysOnStem, spraysSide } from './flowers/sprays'
+import { tinyBloom, tinyOnStem, tinySide } from './flowers/tiny'
+import { tulipFace, tulipOnStem, tulipSide } from './flowers/tulip'
+import { veronicaBloom, veronicaOnStem, veronicaSide } from './flowers/veronica'
+import { willowBloom, willowOnStem, willowSide } from './flowers/willow'
+import { yarrowBloom, yarrowOnStem, yarrowSide } from './flowers/yarrow'
+import { rngFrom } from './rng'
 
 const SEED = 'catalog'
 
-type Curve = { b0: Point; c0: Point; end: Point }
+type Views = { bloom: string; stem: string; side: string }
 
-const longCurve: Curve = {
-  b0: { x: 0, y: 72 },
-  c0: { x: 10, y: 6 },
-  end: { x: -2, y: -78 },
-}
-
-const shortCurve: Curve = {
-  b0: { x: 0, y: 36 },
-  c0: { x: 6, y: 0 },
-  end: { x: 0, y: -44 },
-}
-
-function cosmosColour(): BloomColour {
-  const found = BLOOMS.find((bloom) => bloom.id === 'cosmos')
-  if (!found) throw new Error('Cosmos is missing from the meadow palette')
+function meadow(id: string): BloomColour {
+  const found = BLOOMS.find((bloom) => bloom.id === id)
+  if (!found) throw new Error(`${id} is missing from the meadow palette`)
   return found
 }
 
-const cosmos = cosmosColour()
-
-function frame(inner: string, viewBox: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" aria-hidden="true">${inner}</svg>`
-}
-
-function curvePath(curve: Curve): string {
-  return `<path d="${d`M${curve.b0.x} ${curve.b0.y}Q${curve.c0.x} ${curve.c0.y} ${curve.end.x} ${curve.end.y}`}" fill="none" stroke="${G.fern}" stroke-width="0.95" stroke-linecap="round"/>`
-}
-
-function onStem(bloom: string, seat: number): string {
-  const curve: Curve = {
-    b0: { x: 2, y: 128 },
-    c0: { x: 16, y: 52 },
-    end: { x: 0, y: 0 },
-  }
-  const top = -seat - 78
-  return frame(
-    curvePath(curve) + `<g transform="translate(0 ${-seat})">${bloom}</g>`,
-    `-110 ${top} 220 ${128 - top + 16}`,
-  )
-}
+const cosmos = meadow('cosmos')
+const blush = meadow('blush')
+const poppy = meadow('poppy')
+const larkspur = meadow('larkspur')
+const delphinium = meadow('delphinium')
+const crimson = meadow('crimson')
 
 function fresh() {
   return rngFrom(SEED)
 }
 
-export function flowerViews(id: CatalogId): { bloom: string; stem: string; side?: string } {
+function frame(inner: string, viewBox: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" aria-hidden="true">${inner}</svg>`
+}
+
+function views(parts: [string, string, string], boxes: [string, string, string]): Views {
+  return {
+    bloom: frame(parts[0], boxes[0]),
+    stem: frame(parts[1], boxes[1]),
+    side: frame(parts[2], boxes[2]),
+  }
+}
+
+const FACE: [string, string, string] = ['-88 -88 176 176', '0 0 280 340', '0 0 280 340']
+const PLATE: [string, string, string] = ['-120 -120 240 240', '0 0 280 340', '0 0 280 340']
+
+export function flowerViews(id: CatalogId, colour?: BloomColour): Views {
+  const dye = (fallback: BloomColour) => colour ?? fallback
   switch (id) {
     case 'peony':
-      return {
-        bloom: frame(peonyFace(48, cosmos, fresh()), '-72 -72 144 144'),
-        stem: frame(peonyOnStem(cosmos, fresh()), '0 0 280 340'),
-        side: frame(peonySide(cosmos, fresh()), '24 48 232 276'),
-      }
+      return views(
+        [peonyFace(48, dye(cosmos), fresh()), peonyOnStem(dye(cosmos), fresh()), peonySide(dye(cosmos), fresh())],
+        ['-72 -72 144 144', '0 0 280 340', '24 48 232 276'],
+      )
     case 'ranunculus':
+      return views(
+        [
+          ranunculusFace(48, dye(blush), fresh()),
+          ranunculusOnStem(dye(blush), fresh()),
+          ranunculusSide(dye(blush), fresh()),
+        ],
+        FACE,
+      )
     case 'anemone':
+      return views(
+        [anemoneFace(48, dye(poppy), fresh()), anemoneOnStem(dye(poppy), fresh()), anemoneSide(dye(poppy), fresh())],
+        FACE,
+      )
     case 'cosmos':
+      return views(
+        [cosmosFace(48, dye(cosmos), fresh()), cosmosOnStem(dye(cosmos), fresh()), cosmosSide(dye(cosmos), fresh())],
+        FACE,
+      )
     case 'daisy':
-    case 'tulip': {
-      const head = () => HEADS[id](48, cosmos, fresh())
-      const seat = id === 'tulip' ? 24 : 0
-      return { bloom: frame(head(), '-72 -72 144 144'), stem: onStem(head(), seat) }
-    }
+      return views(
+        [daisyFace(48, dye(WHITE), fresh()), daisyOnStem(dye(WHITE), fresh()), daisySide(dye(WHITE), fresh())],
+        FACE,
+      )
+    case 'tulip':
+      return views(
+        [tulipFace(48, dye(crimson), fresh()), tulipOnStem(dye(crimson), fresh()), tulipSide(dye(crimson), fresh())],
+        FACE,
+      )
     case 'larkspur':
-    case 'veronica': {
-      const florets = (curve: Curve) => spike(curve.b0, curve.c0, curve.end, 22, cosmos, fresh(), id)
-      return {
-        bloom: frame(florets(shortCurve), '-80 -70 160 130'),
-        stem: frame(curvePath(longCurve) + florets(longCurve), '-88 -100 176 190'),
-      }
+      return views(
+        [
+          larkspurBloom(dye(larkspur), fresh()),
+          larkspurOnStem(dye(larkspur), fresh()),
+          larkspurSide(dye(larkspur), fresh()),
+        ],
+        ['-110 -90 210 190', '0 0 280 340', '0 0 280 340'],
+      )
+    case 'veronica':
+      return views(
+        [
+          veronicaBloom(dye(delphinium), fresh()),
+          veronicaOnStem(dye(delphinium), fresh()),
+          veronicaSide(dye(delphinium), fresh()),
+        ],
+        ['-70 -110 150 240', '0 0 280 340', '0 0 280 340'],
+      )
+    case 'breath': {
+      const ink = colour && colour.id !== 'white' ? colour.hex : null
+      return views([breathBloom(fresh(), ink), breathOnStem(fresh(), ink), breathSide(fresh(), ink)], PLATE)
     }
-    case 'breath':
-    case 'yarrow': {
-      const colour = id === 'breath' ? null : cosmos
-      const cluster = () => filler(0, 0, 34, colour, fresh(), id, 0)
-      return { bloom: frame(cluster(), '-72 -72 144 120'), stem: onStem(cluster(), 0) }
-    }
-    case 'sprays': {
-      const spray = (curve: Curve) => wisp(curve.b0, curve.c0, curve.end, 16, cosmos, fresh())
-      return {
-        bloom: frame(spray(shortCurve), '-80 -70 160 130'),
-        stem: frame(spray(longCurve), '-96 -100 192 190'),
-      }
-    }
-    case 'tiny': {
-      const head = () => accentHead(18, cosmos, fresh(), 'forgetme')
-      return { bloom: frame(head(), '-40 -40 80 80'), stem: onStem(head(), 0) }
-    }
+    case 'yarrow':
+      return views(
+        [
+          yarrowBloom(colour?.hex ?? null, fresh()),
+          yarrowOnStem(colour?.hex ?? null, fresh()),
+          yarrowSide(colour?.hex ?? null, fresh()),
+        ],
+        PLATE,
+      )
+    case 'sprays':
+      return views(
+        [spraysBloom(dye(blush), fresh()), spraysOnStem(dye(blush), fresh()), spraysSide(dye(blush), fresh())],
+        PLATE,
+      )
+    case 'tiny':
+      return views(
+        [tinyBloom(dye(larkspur), fresh()), tinyOnStem(dye(larkspur), fresh()), tinySide(dye(larkspur), fresh())],
+        PLATE,
+      )
     case 'leaves': {
-      const sprig = () => leafSprig(0, 0, 16, 0, fresh())
-      return { bloom: frame(sprig(), '-46 -52 92 72'), stem: onStem(sprig(), 0) }
+      const ink = colour?.hex
+      return views([leavesBloom(fresh(), ink), leavesOnStem(fresh(), ink), leavesSide(fresh(), ink)], PLATE)
     }
     case 'berries':
+      return views(
+        [berriesBloom(dye(crimson), fresh()), berriesOnStem(dye(crimson), fresh()), berriesSide(dye(crimson), fresh())],
+        PLATE,
+      )
     case 'buds':
-    case 'forgetme': {
-      const head = () => accentHead(26, cosmos, fresh(), id)
-      return { bloom: frame(head(), '-52 -52 104 104'), stem: onStem(head(), 0) }
+      return views(
+        [budsBloom(dye(cosmos), fresh()), budsOnStem(dye(cosmos), fresh()), budsSide(dye(cosmos), fresh())],
+        PLATE,
+      )
+    case 'forgetme':
+      return views(
+        [
+          forgetmeBloom(dye(delphinium), fresh()),
+          forgetmeOnStem(dye(delphinium), fresh()),
+          forgetmeSide(dye(delphinium), fresh()),
+        ],
+        PLATE,
+      )
+    case 'fern': {
+      const ink = colour?.hex
+      return views(
+        [fernBloom(fresh(), ink), fernOnStem(fresh(), ink), fernSide(fresh(), ink)],
+        ['0 0 280 340', '0 0 280 340', '0 0 280 340'],
+      )
     }
-    case 'fern':
-    case 'eucalyptus':
+    case 'eucalyptus': {
+      const ink = colour?.hex
+      return views(
+        [eucalyptusBloom(fresh(), ink), eucalyptusOnStem(fresh(), ink), eucalyptusSide(fresh(), ink)],
+        ['0 0 280 340', '0 0 280 340', '0 0 280 340'],
+      )
+    }
     case 'willow': {
-      const sprig = (curve: Curve) => greenery(curve.b0, curve.c0, curve.end, fresh(), id)
-      return {
-        bloom: frame(sprig(shortCurve), '-90 -70 180 130'),
-        stem: frame(sprig(longCurve), '-96 -100 192 190'),
-      }
+      const ink = colour?.hex
+      return views(
+        [willowBloom(fresh(), ink), willowOnStem(fresh(), ink), willowSide(fresh(), ink)],
+        ['0 0 280 340', '0 0 280 340', '0 0 280 340'],
+      )
     }
     default: {
       const unreachable: never = id
@@ -132,7 +195,7 @@ const STEMMED_THUMB: ReadonlySet<CatalogId> = new Set([
   'willow',
 ])
 
-export function specimenSvg(id: CatalogId): string {
-  const views = flowerViews(id)
-  return STEMMED_THUMB.has(id) ? views.stem : views.bloom
+export function specimenSvg(id: CatalogId, colour?: BloomColour): string {
+  const drawn = flowerViews(id, colour)
+  return STEMMED_THUMB.has(id) ? drawn.stem : drawn.bloom
 }

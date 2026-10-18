@@ -59,6 +59,8 @@ export type GenerateOptions = {
   flush: string
   width?: number
   height?: number
+  /** Extra focal species. The drawing's own focal stays first and is not listed here. */
+  focalMix?: string[]
 }
 
 export type RuleCheck = {

@@ -4,6 +4,8 @@ import type { BloomColour } from './colour'
 import { bloomArea, paint, schedule } from './garland-paint'
 import { D2R, f2, d, qpt } from './geometry'
 import { HEADS, TOPDOWN, accentHead, filler, greenery, spike } from './forms'
+import { garlandExtraFocal, mixedHead, retagFocalForms } from './focal-mix'
+import { focalBunchTurns } from './focal-turn'
 import { rngFrom } from './rng'
 import type {
   FormTally,
@@ -74,6 +76,7 @@ function generateGarland(o: GenerateOptions, shape: GarlandShape): GenerateResul
   const firstGreen = rng.pick(GREEN)
   const gForms = [firstGreen, rng.pick(GREEN.filter((g) => g !== firstGreen))]
   const blooms: Bloom[] = []
+  let focalForm: string | undefined
 
   const put = (u: number, lean?: number): void => {
     const base = shape.at(u, rng.range(-7, 7))
@@ -119,7 +122,9 @@ function generateGarland(o: GenerateOptions, shape: GarlandShape): GenerateResul
       z = accent ? 2 : 1
     } else {
       role = 'focal'
-      form = rng.pick(LARGE)
+      const picked = rng.pick(LARGE)
+      focalForm ??= picked
+      form = focalForm ?? picked
       R = rng.range(22, 30)
       stem *= 0.72
       col = rng.chance(0.6) ? S.key : S.support
@@ -156,7 +161,24 @@ function generateGarland(o: GenerateOptions, shape: GarlandShape): GenerateResul
   }
 
   paint(blooms, S)
+  const primary = focalForm ?? LARGE[0]
+  const extraFocalForms = retagFocalForms(blooms, primary, o.focalMix)
+  const focalCount = blooms.filter((bloom) => bloom.role === 'focal').length
+  extraFocalForms.forEach((form, i) => {
+    blooms.push(
+      garlandExtraFocal(blooms, form, focalCount + i, (u, lean, length) => {
+        const wrapped = shape.closed ? ((u % 1) + 1) % 1 : Math.min(0.985, Math.max(0.015, u))
+        const base = shape.at(wrapped, i % 2 === 0 ? 8 : -8)
+        const tip = move(base.x, base.y, lean, length)
+        return { x: tip.x, y: tip.y, sx: base.x, sy: base.y, u: wrapped }
+      }),
+    )
+  })
   blooms.sort((a, b) => a.z - b.z)
+  const focalTurn = focalBunchTurns(
+    `${o.seed}:${o.shape}`,
+    blooms.filter((b) => b.role === 'focal'),
+  )
 
   let stems = ''
   let body = ''
@@ -178,13 +200,21 @@ function generateGarland(o: GenerateOptions, shape: GarlandShape): GenerateResul
       body += `<g class="arrive" ${hold} data-role="line" data-form="${b.form}" data-colour="${b.col!.name}">${spike(mid, midC, endPt, b.R, b.col!, rng, b.form)}</g>`
       continue
     }
-    const rot = TOPDOWN.has(b.form) ? rng.range(-18, 18) : b.outward + 90 + rng.range(-8, 8)
+    const face = TOPDOWN.has(b.form)
+    const jitter = face ? rng.range(-18, 18) : rng.range(-8, 8)
+    const turn = b.role === 'focal' ? (focalTurn.get(b) ?? 0) : 0
+    const rot = face ? (turn !== 0 ? turn : jitter) : b.outward + 90 + (turn !== 0 ? turn : jitter)
     let innerSvg: string
     if (b.role === 'accent')
       innerSvg = `<g transform="translate(${f2(b.x)} ${f2(b.y)}) rotate(${f2(rot)})">${accentHead(b.R, b.col!, rng, b.form)}</g>`
     else if (b.role === 'filler') innerSvg = filler(b.x, b.y, b.R, b.col, rng, b.form, rot)
-    else
-      innerSvg = `<g transform="translate(${f2(b.x)} ${f2(b.y)}) rotate(${f2(rot)})${TOPDOWN.has(b.form) ? ' scale(1 .86)' : ''}">${HEADS[b.form](b.R, b.col!, rng)}</g>`
+    else {
+      const head =
+        b.role === 'focal'
+          ? mixedHead(b, b.form, b.R, b.col!, rng, `${o.seed}:focal:${b.u}:${b.form}`)
+          : HEADS[b.form](b.R, b.col!, rng)
+      innerSvg = `<g transform="translate(${f2(b.x)} ${f2(b.y)}) rotate(${f2(rot)})${TOPDOWN.has(b.form) ? ' scale(1 .86)' : ''}">${head}</g>`
+    }
     body += `<g class="open" ${hold} data-role="${b.role}" data-form="${b.form}"${b.col ? ` data-colour="${b.col.name}"` : ''}>${innerSvg}</g>`
   }
 
@@ -238,7 +268,6 @@ function generateGarland(o: GenerateOptions, shape: GarlandShape): GenerateResul
   const sum = Object.values(share).reduce((a, c) => a + c, 0) || 1
   for (const k of Object.keys(share) as (keyof typeof share)[]) share[k] /= sum
 
-  const focal = blooms.find((b) => b.role === 'focal')
   return {
     svg,
     S,
@@ -251,7 +280,7 @@ function generateGarland(o: GenerateOptions, shape: GarlandShape): GenerateResul
     recolour: false,
     tally,
     forms: {
-      focalForm: focal?.form ?? LARGE[0],
+      focalForm: primary,
       lineForm: SPIRE[0],
       accForm: ACCENT[0],
       filForm: FILL[0],

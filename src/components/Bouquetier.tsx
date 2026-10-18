@@ -30,6 +30,7 @@ function drawingOptions(state: BouquetierState): GenerateOptions {
     key: state.key,
     shape: state.shape,
     flush: state.flush,
+    focalMix: state.focalMix,
     ...(sized ? { width: sized.width, height: sized.height } : {}),
   }
 }
@@ -171,6 +172,7 @@ export function Bouquetier() {
               if (animate) setPlayAnim(true)
             }}
             onCopy={copySvg}
+            primaryFocal={result.forms.focalForm}
           />
           <Recipe
             scheme={result.S}

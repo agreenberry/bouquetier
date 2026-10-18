@@ -2,11 +2,15 @@
 import { rngFrom } from './rng'
 import { G, buildScheme, clashes, deepOf, mix } from './colour'
 import type { BloomColour } from './colour'
-import { D2R, f2, d, qpt, qtan, clampUp, petalD, P } from './geometry'
-import { HEADS, TOPDOWN, spike, filler, accentHead, wisp, greenery, leafSprig } from './forms'
+import { D2R, f2, d, qpt, qtan, clampUp } from './geometry'
+import { claspLeaf } from './wash'
+import { TOPDOWN, spike, filler, accentHead, wisp, greenery, leafSprig, tinyHead } from './forms'
+import { bouquetExtraFocal, mixedHead, retagFocalForms } from './focal-mix'
+import { bunchRotation, planFocalTurns } from './focal-turn'
 import { B, SHAPES as FAN_SHAPES, FLUSH, NAMES, MAIN_K } from './arrangement'
 import { GARLANDS, GARLAND_SIZE, garlandShape } from './garland-path'
 import { generateGarland } from './garland'
+import { ribbonBow } from './ribbon'
 import type {
   FlushRecipe,
   GenerateOptions,
@@ -330,7 +334,7 @@ function generate(o: GenerateOptions): GenerateResult {
       })
   }
 
-  const nFocal = fpos.length
+  let nFocal = fpos.length
   axis = m0.x
   {
     const pts = fpos.map((p) => ({
@@ -571,6 +575,8 @@ function generate(o: GenerateOptions): GenerateResult {
     }
   }
 
+  const extraFocalForms = retagFocalForms(items, focalForm, o.focalMix)
+
   // stems
   const cuts: number[] = []
   items.forEach((it) => {
@@ -609,8 +615,13 @@ function generate(o: GenerateOptions): GenerateResult {
   }
   let stemSvg = ''
   const body: BodyFragment[] = []
+  const focalPlan = planFocalTurns(
+    o.seed,
+    items.filter((it) => it.role === 'focal'),
+    extraFocalForms.length,
+  )
 
-  items.forEach((it) => {
+  items.forEach((it, itemIndex) => {
     const dl = delayBase[it.role] + Math.round(rng.range(0, 350))
     if (it.role === 'drape') {
       body.push({
@@ -633,14 +644,7 @@ function generate(o: GenerateOptions): GenerateResult {
       const t = rng.range(0.4, 0.55)
       const p = qpt(it.b0!, it.c0!, it.end!, t)
       const a = qtan(it.b0!, it.c0!, it.end!, t)
-      stemSvg += P(
-        petalD(26, 4.5, 'point'),
-        mix(G.sage, G.fern, 0.4),
-        G.stem,
-        0.45,
-        'leaf',
-        `translate(${f2(p.x)} ${f2(p.y)}) rotate(${f2(clampUp(a + 90 + (rng.chance(0.5) ? 38 : -38)))})`,
-      )
+      stemSvg += claspLeaf(p.x, p.y, clampUp(a + 90 + (rng.chance(0.5) ? 38 : -38)))
     }
     let inner: string
     if (it.role === 'line') {
@@ -664,7 +668,7 @@ function generate(o: GenerateOptions): GenerateResult {
         it.form === 'breath'
           ? filler(it.x, it.y, it.R!, null, rng, 'breath', it.tilt!)
           : it.form === 'tiny'
-            ? `<g transform="translate(${f2(it.x)} ${f2(it.y)}) rotate(${f2(it.tilt! * 0.5)})">${accentHead(it.R!, it.col as BloomColour, rng, 'forgetme')}</g>`
+            ? `<g transform="translate(${f2(it.x)} ${f2(it.y)}) rotate(${f2(it.tilt! * 0.5)})">${tinyHead(it.R!, it.col as BloomColour, rng)}</g>`
             : leafSprig(it.x, it.y, it.R!, it.tilt!, rng)
     else if (it.role === 'filler')
       inner = filler(it.x, it.y, it.R!, it.col as BloomColour | null, rng, it.form, it.tilt!)
@@ -672,7 +676,9 @@ function generate(o: GenerateOptions): GenerateResult {
       inner = `<g transform="translate(${f2(it.x)} ${f2(it.y)}) rotate(${f2(it.tilt! * 0.6)})">${accentHead(it.R!, it.col as BloomColour, rng, it.form)}</g>`
     else {
       const td = TOPDOWN.has(it.form)
-      inner = `<g transform="translate(${f2(it.x)} ${f2(it.y)}) rotate(${f2(it.tilt! * (td ? 0.45 : 0.9))})${td ? ' scale(1 .86)' : ''}">${HEADS[it.form](it.R!, it.col as BloomColour, rng)}</g>`
+      const turn = it.role === 'focal' ? (focalPlan.turns.get(it) ?? 0) : 0
+      const angle = bunchRotation(it.tilt! * (td ? 0.45 : 0.9), turn, td)
+      inner = `<g transform="translate(${f2(it.x)} ${f2(it.y)}) rotate(${f2(angle)})${td ? ' scale(1 .86)' : ''}">${mixedHead(it, it.form, it.R!, it.col as BloomColour, rng, `${o.seed}:focal:${itemIndex}:${it.form}`)}</g>`
     }
     body.push({
       z: it.back ? 2.8 : ({ greenery: 0, drape: 0.5, stem: 0, line: 1, filler: 2, fill: 2.2, wisp: 2.4, accent: 2.5, secondary: 3, focal: 4 } as Record<string, number>)[it.role],
@@ -688,28 +694,45 @@ function generate(o: GenerateOptions): GenerateResult {
     const ey = B.y + rng.range(60, 74)
     cutSvg += `<path d="${d`M${bx} ${B.y}L${ex} ${ey}`}" stroke="${G.fern}" stroke-width="1.1" stroke-linecap="butt" fill="none"/>`
   })
-  const rb = '#8BA0D2'
-  const rbd = '#4E66A3'
-  const ribbon =
-    `<g data-role="ribbon" transform="translate(${B.x} ${B.y + 4})">` +
-    P('M-15 -7L15 -7L14 7L-14 7Z', rb, rbd, 0.6, 'ribbon') +
-    P(
-      'M0 0C-6 16 -12 34 -22 50L-13 52C-6 36 -2 18 0 0Z',
-      mix(rb, '#FFFFFF', 0.1),
-      rbd,
-      0.6,
-      'ribbon',
-    ) +
-    P('M0 0C5 15 9 30 15 46L23 42C15 30 6 14 0 0Z', rb, rbd, 0.6, 'ribbon') +
-    P(
-      'M0 0C-14 -20 -40 -16 -38 -2C-36 10 -14 8 0 0Z',
-      mix(rb, '#FFFFFF', 0.15),
-      rbd,
-      0.6,
-      'ribbon',
-    ) +
-    P('M0 0C14 -20 40 -16 38 -2C36 10 14 8 0 0Z', rb, rbd, 0.6, 'ribbon') +
-    `<ellipse cx="0" cy="0" rx="6" ry="5" fill="${rb}" stroke="${rbd}" stroke-width=".6"/></g>`
+  const focalBase = items.filter((it) => it.role === 'focal').length
+  extraFocalForms.forEach((form, i) => {
+    const fork = rngFrom(`${o.seed}:extra-focal:${i}:${form}`)
+    const it = bouquetExtraFocal(items, form, focalBase + i)
+    const bx = B.x + fork.range(-7, 7)
+    const b0: Point = { x: bx, y: B.y }
+    const end: Point =
+      it.form === 'tulip' ? { x: it.x, y: it.y + (it.R ?? 0) * 0.5 } : { x: it.x, y: it.y }
+    const c0: Point = {
+      x: bx + (end.x - bx) * fork.range(0.15, 0.35),
+      y: B.y - (B.y - end.y) * fork.range(0.5, 0.65),
+    }
+    it.b0 = b0
+    it.c0 = c0
+    it.end = end
+    it.tilt = clampUp(qtan(b0, c0, end, 1) + 90)
+    items.push(it)
+    const dl = 1250 + Math.round(fork.range(0, 350))
+    stemSvg += `<path class="stem" pathLength="1" style="--d:${Math.max(0, dl - 450)}ms" d="${d`M${b0.x} ${b0.y}Q${c0.x} ${c0.y} ${end.x} ${end.y}`}" fill="none" stroke="${G.fern}" stroke-width="0.95" stroke-linecap="round"/>`
+    const td = TOPDOWN.has(it.form)
+    const turn = focalPlan.spare(it)
+    const angle = bunchRotation((it.tilt ?? 0) * (td ? 0.45 : 0.9), turn, td)
+    const head = mixedHead(
+      it,
+      it.form,
+      it.R ?? 1,
+      it.col as BloomColour,
+      fork,
+      `${o.seed}:extra-head:${i}:${form}`,
+    )
+    const inner = `<g transform="translate(${f2(it.x)} ${f2(it.y)}) rotate(${f2(angle)})${td ? ' scale(1 .86)' : ''}">${head}</g>`
+    body.push({
+      z: it.back ? 3.4 : 4,
+      rho: it.rho,
+      s: `<g class="open" style="--d:${dl}ms" data-role="focal" data-form="${it.form}"${it.col ? ` data-colour="${(it.col as BloomColour).name}"` : ''}>${inner}</g>`,
+    })
+  })
+  if (extraFocalForms.length) body.sort((a, b) => a.z - b.z || b.rho - a.rho)
+  const ribbon = `<g data-role="ribbon" transform="translate(${B.x} ${B.y + 4})">${ribbonBow()}</g>`
 
   // frame the bouquet
   let x0 = B.x - 60
@@ -762,6 +785,8 @@ function generate(o: GenerateOptions): GenerateResult {
       })
     return m
   }
+  nFocal = items.filter((it) => it.role === 'focal').length
+  shares = share()
   const blooms = items.filter((i) => i.role !== 'greenery')
   const oddDetail = (
     nFocal % 2 === 0 || nFocal > 1

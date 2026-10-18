@@ -2,36 +2,12 @@
 import type { BloomColour } from './colour'
 import { G, mix } from './colour'
 import { f2 } from './geometry'
-import {
-  FACE_LAYERS,
-  PETAL_PATH,
-  SIDE_LAYERS,
-  type PetalKey,
-  type PetalLayer,
-  type PetalRow,
-} from './peony-layout'
+import { FACE_LAYERS, PETAL_PATH, SIDE_LAYERS, type PetalLayer } from './peony-layout'
 import type { Rng } from './rng'
+import { group, paintWash, type WashLayer } from './wash'
 
 const LEAF = 'M0-2C16 4 20 28 6 58C2 66-4 60-10 46C-22 32-16 8 0-2Z'
-
-function group(transform: string | undefined, inner: string): string {
-  return transform ? `<g transform="${transform}">${inner}</g>` : inner
-}
-
-function petal(key: PetalKey, attrs: string): string {
-  return `<path d="${PETAL_PATH[key]}" stroke="none" ${attrs}/>`
-}
-
-function place(row: PetalRow, rng: Rng): string {
-  const [rot, x, y, sx, sy] = row
-  const turn = f2(rot + rng.range(-3, 3))
-  const nudge = rng.range(0.98, 1.02)
-  const scx = sx * nudge
-  const scy = sy * nudge
-  const scale = Math.abs(scx - scy) < 0.001 ? f2(scx) : `${f2(scx)} ${f2(scy)}`
-  const shift = x || y ? ` translate(${f2(x)} ${f2(y)})` : ''
-  return `rotate(${turn})${shift} scale(${scale})`
-}
+const PATHS: Record<string, string> = { ...PETAL_PATH }
 
 function stamens(scale: number): string {
   const transform = scale === 1 ? '' : ` transform="scale(${f2(scale)})"`
@@ -61,36 +37,12 @@ function stamens(scale: number): string {
   </g>`
 }
 
-function draw(layers: PetalLayer[], colour: string, rng: Rng): string {
-  const built = layers.map((layer) => ({
-    ...layer,
-    placed: layer.rows.map((row) => ({ row, tr: place(row, rng) })),
+function sheets(layers: PetalLayer[]): WashLayer[] {
+  return layers.map((layer) => ({
+    rows: layer.rows,
+    at: layer.at,
+    after: layer.stamens ? stamens(layer.stamens) : undefined,
   }))
-  const white = built
-    .map((layer) =>
-      group(
-        layer.at,
-        layer.placed.map((p) => group(p.tr, petal(p.row[5], 'fill="#fff"'))).join(''),
-      ),
-    )
-    .join('')
-  const paint = built
-    .map((layer) => {
-      const petals = layer.placed
-        .map((p) => {
-          const key = p.row[5]
-          const fill = mix(colour, '#FFFFFF', p.row[6])
-          const body = petal(key, `fill="${fill}" fill-opacity="${p.row[7]}"`)
-          const wash = p.row[8]
-            ? petal(key, `fill="${colour}" fill-opacity="${p.row[8]}" transform="scale(0.56)"`)
-            : ''
-          return group(p.tr, body + wash)
-        })
-        .join('')
-      return group(layer.at, petals + (layer.stamens ? stamens(layer.stamens) : ''))
-    })
-    .join('')
-  return `<g fill="#fff">${white}</g>${paint}`
 }
 
 function leaflet(transform: string, fill: string): string {
@@ -102,11 +54,11 @@ function compound(origin: string, angle: number, scale: number): string {
 }
 
 export function peonyFace(R: number, colour: BloomColour, rng: Rng): string {
-  return group(`scale(${f2(R / 96)})`, draw(FACE_LAYERS, colour.hex, rng))
+  return group(`scale(${f2(R / 96)})`, paintWash(sheets(FACE_LAYERS), PATHS, colour.hex, rng))
 }
 
 export function peonyOnStem(colour: BloomColour, rng: Rng): string {
-  const bloom = group('translate(156 108) rotate(-18) scale(0.62 0.5)', draw(FACE_LAYERS, colour.hex, rng))
+  const bloom = group('translate(156 108) rotate(-18) scale(0.62 0.5)', paintWash(sheets(FACE_LAYERS), PATHS, colour.hex, rng))
   return [
     compound('150.3 191.9', -145, 1),
     compound('148 218.8', 142, 0.95),
@@ -117,6 +69,6 @@ export function peonyOnStem(colour: BloomColour, rng: Rng): string {
 }
 
 export function peonySide(colour: BloomColour, rng: Rng): string {
-  const bloom = group('translate(140 196) rotate(-12) scale(0.92)', draw(SIDE_LAYERS, colour.hex, rng))
+  const bloom = group('translate(140 196) rotate(-12) scale(0.92)', paintWash(sheets(SIDE_LAYERS), PATHS, colour.hex, rng))
   return `<path d="M140 228L140 308" fill="none" stroke="${G.fern}" stroke-width="2.4" stroke-linecap="round"/>${bloom}`
 }
