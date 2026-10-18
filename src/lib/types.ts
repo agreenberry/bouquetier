@@ -45,12 +45,20 @@ export type FlushRecipe = {
   bloom?: number
 }
 
+export type GarlandId = 'wreath' | 'rectangle'
+
+export type ShapeSize = { width: number; height: number }
+
+export type GarlandSizes = Record<GarlandId, ShapeSize>
+
 export type GenerateOptions = {
   seed: string
   harmony: string
   key: string
   shape: string
   flush: string
+  width?: number
+  height?: number
 }
 
 export type RuleCheck = {
@@ -115,4 +123,5 @@ export type GenerateResult = {
 
 export type BouquetierState = GenerateOptions & {
   animate: boolean
+  sizes: GarlandSizes
 }

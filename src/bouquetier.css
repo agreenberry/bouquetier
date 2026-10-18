@@ -55,8 +55,12 @@ legend{font:.72rem var(--f-sc);letter-spacing:.08em;color:var(--ink-soft);paddin
 .seedrow input{flex:1 1 8rem;min-width:0;font:600 .9rem var(--f-fig);padding:.3rem .5rem;border:1px solid var(--rule);background:var(--mist);color:var(--ink);border-radius:3px}
 button{font:.8rem var(--f-sc);letter-spacing:.06em;padding:.35rem .75rem;border-radius:3px;border:1px solid var(--delph-text);background:var(--card);color:var(--delph-text);cursor:pointer}
 button.primary{background:var(--delph-text);color:var(--card)}
-button:focus-visible,.seedrow input:focus-visible,.thumb:focus-visible{outline:2px solid var(--delph-text);outline-offset:2px}
+button:focus-visible,.seedrow input:focus-visible,.thumb:focus-visible,.size input:focus-visible{outline:2px solid var(--delph-text);outline-offset:2px}
 .toggle{display:inline-flex;gap:.35rem;align-items:center;font-size:.78rem;color:var(--ink-soft)}
+.sizes{display:grid;gap:.45rem}
+.size{display:grid;grid-template-columns:4.2rem minmax(0,1fr) 2.6rem;gap:.45rem;align-items:center;font-size:.78rem;color:var(--ink-soft)}
+.size input[type=range]{width:100%;margin:0;accent-color:var(--delph-text)}
+.size output{font:600 .82rem var(--f-fig);font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
 .steps{margin:0;padding:0;list-style:none;display:grid;gap:.35rem;counter-reset:s}
 .steps li{display:grid;grid-template-columns:1.3rem minmax(0,1fr);gap:.4rem;counter-increment:s}
 .steps li::before{content:counter(s);font:600 .9rem/1.2 var(--f-fig);color:var(--delph-text);text-align:right}

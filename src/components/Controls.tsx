@@ -1,8 +1,9 @@
 import { BLOOMS, HARMONIES } from '../lib/colour'
-import { FLUSH, SHAPES } from '../lib/generate'
+import { FLUSH, GARLAND_SIZE, SHAPES } from '../lib/generate'
 import { freshSeed } from '../lib/rng'
-import type { BouquetierState } from '../lib/types'
+import type { BouquetierState, GarlandId, ShapeSize } from '../lib/types'
 import { ChipGroup } from './ChipGroup'
+import { SizeSliders } from './SizeSliders'
 
 type Props = {
   state: BouquetierState
@@ -12,6 +13,7 @@ type Props = {
   onSeedDraft: (value: string) => void
   onSeedCommit: (raw: string) => void
   onUpdate: (partial: Partial<BouquetierState>, animate?: boolean) => void
+  onSize: (shape: GarlandId, size: ShapeSize) => void
   onAnimateChange: (animate: boolean) => void
   onCopy: () => void
 }
@@ -24,6 +26,7 @@ export function Controls({
   onSeedDraft,
   onSeedCommit,
   onUpdate,
+  onSize,
   onAnimateChange,
   onCopy,
 }: Props) {
@@ -91,6 +94,17 @@ export function Controls({
         options={Object.entries(SHAPES).map(([k, v]) => [k, (v as { label: string }).label])}
         onChange={(shape) => onUpdate({ shape })}
       />
+      {state.shape === 'wreath' || state.shape === 'rectangle' ? (
+        <SizeSliders
+          key={state.shape}
+          shape={state.shape}
+          width={state.sizes[state.shape].width}
+          height={state.sizes[state.shape].height}
+          min={GARLAND_SIZE[state.shape].min}
+          max={GARLAND_SIZE[state.shape].max}
+          onChange={onSize}
+        />
+      ) : null}
       <ChipGroup
         id="flush"
         legend="Flush"

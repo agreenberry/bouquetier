@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { generateBouquet } from '../lib/generate'
+import { GARLAND_SIZE, generateBouquet } from '../lib/generate'
 import { closeLightbox, openLightbox } from '../lib/lightbox'
-import type { BouquetierState } from '../lib/types'
+import type { BouquetierState, GarlandId, GenerateOptions, ShapeSize } from '../lib/types'
 import { ColourBalance } from './ColourBalance'
 import { Controls } from './Controls'
 import { Method } from './Method'
@@ -21,6 +21,18 @@ function readSeedFromHash(): string {
 const prefersReducedMotion = () =>
   Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
+function drawingOptions(state: BouquetierState): GenerateOptions {
+  const sized = state.shape === 'wreath' || state.shape === 'rectangle' ? state.sizes[state.shape] : null
+  return {
+    seed: state.seed,
+    harmony: state.harmony,
+    key: state.key,
+    shape: state.shape,
+    flush: state.flush,
+    ...(sized ? { width: sized.width, height: sized.height } : {}),
+  }
+}
+
 export function Bouquetier() {
   const [state, setState] = useState<BouquetierState>(() => ({
     seed: readSeedFromHash(),
@@ -29,6 +41,13 @@ export function Bouquetier() {
     shape: 'posy',
     flush: 'full',
     animate: !prefersReducedMotion(),
+    sizes: {
+      wreath: { width: GARLAND_SIZE.wreath.width, height: GARLAND_SIZE.wreath.height },
+      rectangle: {
+        width: GARLAND_SIZE.rectangle.width,
+        height: GARLAND_SIZE.rectangle.height,
+      },
+    },
   }))
   const [seedDraft, setSeedDraft] = useState(state.seed)
   const [playAnim, setPlayAnim] = useState(false)
@@ -37,14 +56,8 @@ export function Bouquetier() {
   const stageRef = useRef<HTMLDivElement>(null)
   const reduce = prefersReducedMotion()
 
-  const result = generateBouquet(state)
-  const options = {
-    seed: state.seed,
-    harmony: state.harmony,
-    key: state.key,
-    shape: state.shape,
-    flush: state.flush,
-  }
+  const options = drawingOptions(state)
+  const result = generateBouquet(options)
 
   const syncHash = useEffectEvent((seed: string) => {
     try {
@@ -69,7 +82,12 @@ export function Bouquetier() {
   function update(partial: Partial<BouquetierState>, animate = true) {
     if (partial.seed !== undefined) setSeedDraft(partial.seed)
     setState((s) => ({ ...s, ...partial }))
-    if (animate) setPlayAnim(true)
+    setPlayAnim(animate)
+  }
+
+  function onSize(shape: GarlandId, size: ShapeSize) {
+    setPlayAnim(false)
+    setState((s) => ({ ...s, sizes: { ...s.sizes, [shape]: size } }))
   }
 
   function onSeedChange(raw: string) {
@@ -151,6 +169,7 @@ export function Bouquetier() {
             onSeedDraft={setSeedDraft}
             onSeedCommit={onSeedChange}
             onUpdate={update}
+            onSize={onSize}
             onAnimateChange={(animate) => {
               setState((s) => ({ ...s, animate }))
               if (animate) setPlayAnim(true)

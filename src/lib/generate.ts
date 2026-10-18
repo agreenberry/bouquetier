@@ -5,7 +5,7 @@ import type { BloomColour } from './colour'
 import { D2R, f2, d, qpt, qtan, clampUp, petalD, P, CIR, line } from './geometry'
 import { HEADS, TOPDOWN, spike, filler, accentHead, wisp, greenery } from './forms'
 import { B, SHAPES as FAN_SHAPES, FLUSH, NAMES, MAIN_K } from './arrangement'
-import { GARLANDS } from './garland-path'
+import { GARLANDS, GARLAND_SIZE, garlandShape } from './garland-path'
 import { generateGarland } from './garland'
 import type {
   FlushRecipe,
@@ -36,7 +36,12 @@ const SHAPES: Record<string, Shape> = { ...FAN_SHAPES, ...GARLANDS }
 function generate(o: GenerateOptions): GenerateResult {
   const rng = rngFrom(o.seed)
   const sh = SHAPES[o.shape]
-  if (sh?.kind === 'garland') return generateGarland(o, sh)
+  if (sh?.kind === 'garland') {
+    const defaults = GARLAND_SIZE[o.shape as keyof typeof GARLAND_SIZE]
+    const sized = garlandShape(o.shape, o.width ?? defaults.width, o.height ?? defaults.height)
+    if (!sized) throw new Error(`Unknown shape ${o.shape}`)
+    return generateGarland(o, sized)
+  }
   if (!sh) throw new Error(`Unknown shape ${o.shape}`)
   const fl: FlushRecipe = { ...FLUSH[o.flush] }
   const sc = fl.scale
@@ -900,7 +905,7 @@ function generate(o: GenerateOptions): GenerateResult {
   }
 }
 
-export { generate, SHAPES, FLUSH, NAMES, B }
+export { generate, SHAPES, FLUSH, NAMES, B, GARLAND_SIZE }
 
 /** Typed entry point for headless / package consumers. */
 export function generateBouquet(options: GenerateOptions): GenerateResult {

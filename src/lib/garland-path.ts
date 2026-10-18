@@ -90,42 +90,85 @@ function roundedRect(cx: number, cy: number, w: number, h: number, r: number) {
   return { length, sample }
 }
 
-const WREATH_R = 188
+const GARLAND_SIZE = {
+  wreath: { min: 240, max: 640, width: 376, height: 376 },
+  rectangle: { min: 200, max: 800, width: 520, height: 292 },
+} as const
 
-const wreath: GarlandShape = {
-  kind: 'garland',
-  label: 'Wreath',
-  closed: true,
-  length: WREATH_R * 360 * D2R,
-  at(u, lateral) {
-    const cx = B.x
-    const cy = B.y - 292
-    return along(
-      true,
-      (t) => {
-        const th = -360 * wrap(t) * D2R
-        const p = { x: cx + WREATH_R * Math.sin(th), y: cy - WREATH_R * Math.cos(th) }
-        return { p, outward: heading({ x: cx, y: cy }, p) }
-      },
-      u,
-      lateral,
-    )
-  },
+const CORNER_RATIO = 100 / 292
+
+function clampDim(n: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(n)) return fallback
+  return Math.min(max, Math.max(min, n))
 }
 
-const RECT_W = 520
-const RECT_H = 292
-const RECT_R = 100
-const rect = roundedRect(B.x, B.y - 248, RECT_W, RECT_H, RECT_R)
-
-const rectangle: GarlandShape = {
-  kind: 'garland',
-  label: 'Rectangle',
-  closed: true,
-  length: rect.length,
-  at: (u, lateral) => along(true, rect.sample, u, lateral),
+function ellipseLength(a: number, b: number): number {
+  if (a === b) return a * 360 * D2R
+  const steps = 512
+  let sum = 0
+  for (let i = 0; i < steps; i++) {
+    const th = (-2 * Math.PI * (i + 0.5)) / steps
+    sum += Math.hypot(a * Math.cos(th), b * Math.sin(th))
+  }
+  return (sum * 2 * Math.PI) / steps
 }
 
-const GARLANDS: Record<string, GarlandShape> = { wreath, rectangle }
+function ellipseOutward(th: number, a: number, b: number): number {
+  return Math.atan2(-a * Math.cos(th), b * Math.sin(th)) / D2R
+}
 
-export { GARLANDS }
+function wreathShape(width: number, height: number): GarlandShape {
+  const a = width / 2
+  const b = height / 2
+  const cx = B.x
+  const cy = B.y - 292
+  return {
+    kind: 'garland',
+    label: 'Wreath',
+    closed: true,
+    length: ellipseLength(a, b),
+    at(u, lateral) {
+      return along(
+        true,
+        (t) => {
+          const th = -360 * wrap(t) * D2R
+          const p = { x: cx + a * Math.sin(th), y: cy - b * Math.cos(th) }
+          return { p, outward: ellipseOutward(th, a, b) }
+        },
+        u,
+        lateral,
+      )
+    },
+  }
+}
+
+function cornerRadius(width: number, height: number): number {
+  if (width === 520 && height === 292) return 100
+  return Math.min(width, height) * CORNER_RATIO
+}
+
+function rectangleShape(width: number, height: number): GarlandShape {
+  const rect = roundedRect(B.x, B.y - 248, width, height, cornerRadius(width, height))
+  return {
+    kind: 'garland',
+    label: 'Rectangle',
+    closed: true,
+    length: rect.length,
+    at: (u, lateral) => along(true, rect.sample, u, lateral),
+  }
+}
+
+function garlandShape(id: string, width: number, height: number): GarlandShape | undefined {
+  if (id !== 'wreath' && id !== 'rectangle') return undefined
+  const limits = GARLAND_SIZE[id]
+  const w = clampDim(width, limits.min, limits.max, limits.width)
+  const h = clampDim(height, limits.min, limits.max, limits.height)
+  return id === 'wreath' ? wreathShape(w, h) : rectangleShape(w, h)
+}
+
+const GARLANDS: Record<string, GarlandShape> = {
+  wreath: wreathShape(GARLAND_SIZE.wreath.width, GARLAND_SIZE.wreath.height),
+  rectangle: rectangleShape(GARLAND_SIZE.rectangle.width, GARLAND_SIZE.rectangle.height),
+}
+
+export { GARLANDS, GARLAND_SIZE, garlandShape }
