@@ -27,7 +27,7 @@ describe('renderGarden', () => {
     expect(t.defs).toContain('M27 27')
   })
   test('no per-plant path data except stems', () => {
-    for (const tag of body.match(/<path\b[^>]*>/g) ?? []) expect(tag).toContain('bq-stem')
+    for (const tag of body.match(/<path\b[^>]*>/g) ?? []) expect(tag).toContain('bq-line')
   })
   test('every use references known art', () => {
     const ids = new Set(META.map((m) => m.id))

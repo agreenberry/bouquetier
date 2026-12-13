@@ -34,7 +34,6 @@ form.addEventListener('input', (e) => {
   // update() ignores undefined values, so clearing the sun means planting afresh with the same seeds
   if ((e.target as HTMLElement).getAttribute('name') === 'sun' && !field('sun').value) {
     handles.forEach((h) => h.destroy())
-    document.querySelectorAll('.card > svg').forEach((n) => n.remove())
     handles = make()
     return
   }

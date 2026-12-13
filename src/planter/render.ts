@@ -38,7 +38,7 @@ export function renderGarden(g: Garden, meta: ArtMeta[], r: RenderOpts): { defs:
     let x = p.x, y = p.y
     if (stemmed) {
       ;[x, y] = stemCurve(p).end
-      stems += `<path class="bq-stem bq-s-stem" pathLength="1" d="${stemPath(p)}" stroke-width=".9" fill="none"${r.animate ? ` style="--d:${f1(p.delay)}s"` : ''}/>`
+      stems += `<path class="bq-line bq-s-stem" pathLength="1" d="${stemPath(p)}" stroke-width=".9" fill="none"${r.animate ? ` style="--d:${f1(p.delay)}s"` : ''}/>`
     }
     if (!finite(x, y)) continue
     const s = bloomHead ? p.scale * 1.08 : p.scale

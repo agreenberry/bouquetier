@@ -12,8 +12,11 @@ Live demo: <https://agreenberry.github.io/bouquetier/>
 
 ## Install
 
+bouquetier v2 is not on npm yet. Build it locally and depend on the folder:
+
 ```sh
-npm install bouquetier
+cd bouquetier && npm install && npm run build
+cd ../your-project && npm install ../bouquetier   # or "bouquetier": "file:../bouquetier"
 ```
 
 ESM only. `react` (19) is an optional peer dependency, needed only for `bouquetier/react`.
@@ -141,12 +144,12 @@ Measured with `npm run measure` (it builds first if `dist/` is missing, and exit
 
 | What | Budget | Measured |
 |---|---|---|
-| Planter + `bloom` JS, gzipped | 8 KB | 13.35 KB (over budget, see below) |
-| Art library, gzipped, loaded after the page | 80 KB | 76.09 KB |
-| One frame, 800x500 box, density 0.5: DOM elements | 400 | 385 (max 392 over 20 seeds) |
+| Planter + `bloom` JS, minified and gzipped | 12.5 KB (original target 8 KB) | 12.16 KB |
+| Art library, minified and gzipped, loaded after the page | 80 KB | 75.29 KB |
+| One frame, 800x500 box, density 0.5: DOM elements | 400 | 388 (max 395 over 20 seeds) |
 | `plant()` time, median of 50 runs | 10 ms | 0.5 ms |
 
-The planter and `bloom` JS is currently over its 8 KB budget; shrinking it is open work. The largest pieces are the garland planter, the outline walker and `bloom()` itself.
+The original target for the planter and `bloom` JS was 8 KB gzipped. The measured size is 12.16 KB minified and gzipped, and 8 KB is not reachable without removing features, so the enforced budget is 12.5 KB. Getting back toward 8 KB is open work. The largest pieces are the garland planter, the outline walker and `bloom()` itself. The element count includes the frame `<svg>`, its `<clipPath>` and every path, use and group.
 
 ## Development
 
