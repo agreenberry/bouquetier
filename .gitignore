@@ -26,3 +26,4 @@ dist-ssr
 
 # Brainstorm server state
 .superpowers/brainstorm/*/state/
+.superpowers/brainstorm/.last-*
