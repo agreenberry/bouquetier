@@ -4,6 +4,7 @@ import type { Resolved } from './options'
 import type { Outline } from './outline'
 
 type Spot = { s: number; normals: number[] }
+export const MIRRORED: ReadonlySet<string> = new Set(['rect', 'oval', 'arch'])
 const NAMES: Corner[] = ['tl', 'tr', 'br', 'bl']
 
 /** The outline's bounding box, from its corners and a sample of points. */
@@ -63,10 +64,14 @@ export function layoutSpecs(o: Resolved, outline: Outline): GarlandSpec[] {
   }
 
   if (o.layout === 'crescent') {
-    const s = mid(outline, 'left')
-    const side = (edgeFrom(outline, s, 1) + edgeFrom(outline, s, -1))
-    const length = (side / 2) * (.6 + .4 * dn)
-    return [{ corner: s, normals: [outline.at(s).normal], arms: [{ dir: 1, length }, { dir: -1, length }], t0: 0, knot: 1 }]
+    const one = (side: 'left' | 'right') => {
+      const s = mid(outline, side)
+      const len = edgeFrom(outline, s, 1) + edgeFrom(outline, s, -1)
+      const length = (len / 2) * (.6 + .4 * dn)
+      return { corner: s, normals: [outline.at(s).normal], arms: [{ dir: 1 as const, length }, { dir: -1 as const, length }], t0: 0, knot: 1 }
+    }
+    // symmetric shapes plant the left side only; plant() mirrors it
+    return MIRRORED.has(o.shape) ? [one('left')] : [one('left'), one('right')]
   }
 
   // frame
