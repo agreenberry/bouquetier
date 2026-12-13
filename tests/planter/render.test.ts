@@ -1,0 +1,64 @@
+import { describe, expect, test } from 'vitest'
+import { META } from '../fixtures/meta'
+import { library } from '../../src/art/library'
+import { plant } from '../../src/planter/plant'
+import { stemCurve } from '../../src/planter/stem'
+import { renderGarden } from '../../src/planter/render'
+
+const g = plant({ seed: 'r' }, { width: 800, height: 500 }, META)
+const { defs, body } = renderGarden(g, META, { id: 'bq1', animate: true })
+const count = (s: string) => (s.match(/<(path|use|g)\b/g) ?? []).length
+
+describe('renderGarden', () => {
+  test('a full frame stays under 400 elements', () => expect(count(body)).toBeLessThanOrEqual(400))
+  test('real library frame stays under 400 elements', () => {
+    const rg = plant({ seed: 'r' }, { width: 800, height: 500 }, library.meta)
+    expect(count(renderGarden(rg, library.meta, { id: 'x', animate: true }).body)).toBeLessThanOrEqual(400)
+  })
+  test('clip keeps content clear, inset by overlap', () => {
+    expect(defs).toContain('id="bq1-clip"')
+    expect(defs).toContain('M20 20')
+    expect(defs).toContain('evenodd')
+  })
+  test('tiny box, huge overlap: valid numbers, clamped inset', () => {
+    const t = renderGarden(plant({ seed: 't', overlap: 200 }, { width: 120, height: 60 }, META), META, { id: 'bq2', animate: false })
+    expect(t.defs + t.body).not.toMatch(/NaN|Infinity/)
+    expect(t.body).not.toContain('bq-grow')
+    expect(t.defs).toContain('M27 27')
+  })
+  test('no per-plant path data except stems', () => {
+    for (const tag of body.match(/<path\b[^>]*>/g) ?? []) expect(tag).toContain('bq-stem')
+  })
+  test('every use references known art', () => {
+    const ids = new Set(META.map((m) => m.id))
+    const hrefs = [...body.matchAll(/<use href="#([^"]+)"/g)].map((m) => m[1])
+    expect(hrefs.length).toBeGreaterThan(10)
+    for (const h of hrefs) expect(ids.has(h)).toBe(true)
+  })
+  test('deterministic', () => {
+    expect(renderGarden(plant({ seed: 'r' }, { width: 800, height: 500 }, META), META, { id: 'bq1', animate: true })).toEqual({ defs, body })
+  })
+  test('animate:false emits no --d', () => {
+    expect(renderGarden(g, META, { id: 'bq1', animate: false }).body).not.toContain('--d')
+  })
+  test('escapes user strings', () => {
+    const e = plant({ seed: 'e', flowers: [{ kind: 'rose', color: 'red" onload="x' }] }, { width: 400, height: 300 }, META)
+    const r = renderGarden(e, META, { id: 'a"b<c', animate: true })
+    expect(r.defs + r.body).not.toContain('onload="')
+    expect(r.defs + r.body).not.toContain('a"b')
+  })
+  test('bloom heads sit at stem tips', () => {
+    const p = g.pieces.find((q) => q.role === 'bloom' && q.len > 0 && q.group !== 'tuck')!
+    const end = stemCurve(p).end
+    const re = new RegExp(`<use href="#${p.art}" transform="translate\\(([-\\d.]+) ([-\\d.]+)\\)`)
+    const found = [...body.matchAll(new RegExp(re, 'g'))].some((m) => Math.abs(+m[1] - end[0]) < 0.1 && Math.abs(+m[2] - end[1]) < 0.1)
+    expect(found).toBe(true)
+  })
+  test('filler heads keep their scale at max dials', () => {
+    const m = plant({ seed: 'f', size: 4, density: 1, wildness: 1 }, { width: 800, height: 500 }, META)
+    const h = m.pieces.find((q) => q.role === 'filler' && META.find((a) => a.id === q.art)?.head && q.len > 0)
+    if (!h) return
+    const r = renderGarden(m, META, { id: 'z', animate: false }).body
+    expect(r).toContain(`scale(${h.mirror ? '-' : ''}${+h.scale.toFixed(3)} ${+h.scale.toFixed(3)})`)
+  })
+})

@@ -182,19 +182,6 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
           scale: o.size * ll / Math.max(1, lm.box[3]), mirror: false, z: p.z, delay: p.delay + .4, group: 'stem-leaf', anchor: anchorOf(q),
         })
       }
-      if (rng.chance(.5)) {
-        const a = rng.range(0, Math.PI * 2), k = rng.range(.85, 1.35)
-        const fx = tx + Math.cos(a) * 30 * k * o.size, fy = ty + (-8 + Math.sin(a) * 26 * k) * o.size
-        const fm = extra('fleck'), fr = rng.range(0, 360)
-        if (fm) {
-          const f: Piece = {
-            art: fm.id, role: 'fleck', kind: 'fleck', x: fx, y: fy, dir: fr - 90, normals: normals.slice(), len: 0, rot: fr,
-            scale: o.size, mirror: false, z: p.z + .01, delay: p.delay + 1, group: 'fleck', anchor: anchorOf({ x: fx, y: fy }),
-          }
-          if (p.color !== undefined) f.color = p.color
-          pieces.push(f)
-        }
-      }
     }
     return p
   }
@@ -259,7 +246,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
         const f = rng.pick(o.mix.fillers)
         add({ ...base, kind: f.kind, color: colorFor(f.kind, f.color), len: rng.range(45, 75) * (.6 + .5 * sf), z: .8 + rng.r() * 1.8 })
       }
-      const greens = 1 + (rng.chance(.5) ? 1 : 0)
+      const greens = 1 + (rng.chance(.3) ? 1 : 0)
       for (let g = 0; g < greens && o.mix.greens.length; g++) {
         const kind = rng.pick(o.mix.greens)
         add({ ...base, kind, spot: { s: sOf(s) + rng.range(-6, 6), lateral: lateral + rng.range(-6, 6) }, len: rng.range(36, 64) * (.6 + .5 * sf), z: rng.chance(.25) ? 2.4 + rng.r() : rng.r() * 1.8, delay: d + rng.range(-.1, .2) })
@@ -267,7 +254,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
       s += (40 - 22 * o.density) * (.75 + .5 * sf) * rng.range(.8, 1.15)
     }
     // the leaf bed runs the whole arm, a little past the last bloom
-    for (let b = 6; b < arm.length + 20; b += rng.range(11, 16)) {
+    for (let b = 6; b < arm.length + 20; b += rng.range(38, 52)) {
       const lateral = rng.range(-o.overlap * .6, 6), u = b / arm.length
       const pt = at(b), delta = turnTo(pt.normal, pt.ad)
       bed({ s: sOf(b), lateral }, pt.normal + delta * rng.range(.1, .6) + rng.range(-30, 30), [pt.normal], 1 - .35 * Math.min(1, u), spec.t0 + u * 1.5 + rng.range(.1, .3))
