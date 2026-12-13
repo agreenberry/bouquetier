@@ -1,0 +1,81 @@
+<h2>Where do you draw the stroke?</h2>
+<p class="subtitle">The custom shape is an open freehand line. Today, clicking the bouquet opens it full width. Pick where the stroke should happen.</p>
+
+<div class="cards">
+  <div class="card" data-choice="on-stage" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#fffaf4;">
+      <svg viewBox="0 0 240 150" width="100%" height="150" aria-label="Drawing on the bouquet">
+        <rect x="8" y="8" width="140" height="134" rx="4" fill="#fff" stroke="#C4B7A6"/>
+        <path d="M28 108 C48 48 90 40 118 96" fill="none" stroke="#E4EDD8" stroke-width="12" stroke-linecap="round"/>
+        <g stroke="#5E7A4E" stroke-width="0.4">
+          <circle cx="36" cy="92" r="5" fill="#F2A3B5"/>
+          <circle cx="58" cy="62" r="6" fill="#F08A4B"/>
+          <circle cx="84" cy="52" r="4.5" fill="#F2D56B"/>
+          <circle cx="108" cy="78" r="5.5" fill="#6A8EC4"/>
+        </g>
+        <path d="M96 28 l6 12 4-1-3 6 8 1-9 3 1 6-6-4-4 6-1-7-6 1 4-6z" fill="#5C4A3A"/>
+        <rect x="156" y="8" width="76" height="134" rx="4" fill="#fff" stroke="#C4B7A6"/>
+        <rect x="164" y="20" width="28" height="10" rx="5" fill="#E7D5C4"/>
+        <rect x="196" y="20" width="28" height="10" rx="5" fill="#5C4A3A"/>
+        <rect x="164" y="40" width="60" height="8" rx="4" fill="#E7D5C4"/>
+        <rect x="164" y="54" width="60" height="8" rx="4" fill="#E7D5C4"/>
+        <rect x="164" y="76" width="60" height="8" rx="4" fill="#E7D5C4"/>
+      </svg>
+    </div>
+    <div class="card-body">
+      <h3>On the bouquet</h3>
+      <p>While Custom is selected, drag on the bouquet itself. Flowers follow the stroke there. Click-to-enlarge waits until you pick another shape.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="in-controls" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#fffaf4;">
+      <svg viewBox="0 0 240 150" width="100%" height="150" aria-label="A drawing pad in the controls">
+        <rect x="8" y="8" width="100" height="134" rx="4" fill="#fff" stroke="#C4B7A6"/>
+        <path d="M24 100 C40 48 70 44 88 92" fill="none" stroke="#E4EDD8" stroke-width="10" stroke-linecap="round"/>
+        <g stroke="#5E7A4E" stroke-width="0.4">
+          <circle cx="32" cy="84" r="4.5" fill="#F2A3B5"/>
+          <circle cx="50" cy="58" r="5.5" fill="#F08A4B"/>
+          <circle cx="72" cy="62" r="4" fill="#F2D56B"/>
+          <circle cx="84" cy="84" r="5" fill="#6A8EC4"/>
+        </g>
+        <rect x="116" y="8" width="116" height="134" rx="4" fill="#fff" stroke="#C4B7A6"/>
+        <rect x="126" y="18" width="40" height="10" rx="5" fill="#E7D5C4"/>
+        <rect x="172" y="18" width="48" height="10" rx="5" fill="#5C4A3A"/>
+        <rect x="126" y="38" width="94" height="72" rx="4" fill="#fffaf4" stroke="#5C4A3A" stroke-width="1.5"/>
+        <path d="M140 92 C156 52 180 50 206 86" fill="none" stroke="#8C7B68" stroke-width="2" stroke-linecap="round"/>
+        <path d="M188 48 l5 10 3-1-2 5 6 1-7 2 1 5-5-3-3 5-1-6-5 1 3-5z" fill="#5C4A3A"/>
+      </svg>
+    </div>
+    <div class="card-body">
+      <h3>A pad in the controls</h3>
+      <p>Sketch in a small pad under Shape. The bouquet on the left updates from that stroke, and click-to-enlarge stays as it is.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="draw-mode" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#fffaf4;">
+      <svg viewBox="0 0 240 150" width="100%" height="150" aria-label="A draw button that switches the bouquet into drawing">
+        <rect x="8" y="8" width="140" height="134" rx="4" fill="#fff" stroke="#5C4A3A" stroke-width="1.5"/>
+        <path d="M28 108 C48 48 90 40 118 96" fill="none" stroke="#E4EDD8" stroke-width="12" stroke-linecap="round"/>
+        <g stroke="#5E7A4E" stroke-width="0.4">
+          <circle cx="36" cy="92" r="5" fill="#F2A3B5"/>
+          <circle cx="58" cy="62" r="6" fill="#F08A4B"/>
+          <circle cx="84" cy="52" r="4.5" fill="#F2D56B"/>
+          <circle cx="108" cy="78" r="5.5" fill="#6A8EC4"/>
+        </g>
+        <rect x="16" y="16" width="52" height="16" rx="8" fill="#5C4A3A"/>
+        <text x="42" y="27" text-anchor="middle" fill="#fffaf4" font-size="8" font-family="Georgia, serif">Drawing</text>
+        <rect x="156" y="8" width="76" height="134" rx="4" fill="#fff" stroke="#C4B7A6"/>
+        <rect x="164" y="20" width="60" height="14" rx="7" fill="#5C4A3A"/>
+        <text x="194" y="30" text-anchor="middle" fill="#fffaf4" font-size="8" font-family="Georgia, serif">Draw</text>
+        <rect x="164" y="46" width="60" height="8" rx="4" fill="#E7D5C4"/>
+        <rect x="164" y="62" width="60" height="8" rx="4" fill="#E7D5C4"/>
+      </svg>
+    </div>
+    <div class="card-body">
+      <h3>A draw switch</h3>
+      <p>A Draw button puts the bouquet into drawing. Leave that mode and a click enlarges it again.</p>
+    </div>
+  </div>
+</div>

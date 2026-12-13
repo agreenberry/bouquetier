@@ -1,0 +1,86 @@
+<h2>How should a custom shape be drawn?</h2>
+<p class="subtitle">The corner is a straight L. A custom shape is a path you make, and the flowers follow it the same way they follow a wreath. Pick the way you want to draw that path.</p>
+
+<div class="cards">
+  <div class="card" data-choice="freehand" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#fffaf4;">
+      <svg viewBox="0 0 220 180" width="100%" height="170" aria-label="Freehand stroke with flowers along it">
+        <path d="M28 132 C48 128 52 96 70 88 C92 78 88 118 112 112 C136 106 130 62 156 58 C178 54 186 86 198 78" fill="none" stroke="#C4B7A6" stroke-width="10" stroke-linecap="round"/>
+        <path d="M28 132 C48 128 52 96 70 88 C92 78 88 118 112 112 C136 106 130 62 156 58 C178 54 186 86 198 78" fill="none" stroke="#8C7B68" stroke-width="1.5" stroke-dasharray="4 3" stroke-linecap="round"/>
+        <g stroke="#5E7A4E" stroke-width="0.5">
+          <circle cx="36" cy="128" r="6" fill="#F2A3B5"/>
+          <circle cx="58" cy="104" r="5" fill="#8EB4E0"/>
+          <circle cx="78" cy="86" r="7" fill="#F08A4B"/>
+          <circle cx="100" cy="100" r="5" fill="#F2D56B"/>
+          <circle cx="122" cy="108" r="6.5" fill="#E87A8A"/>
+          <circle cx="142" cy="78" r="5" fill="#C4A8D8"/>
+          <circle cx="164" cy="58" r="7" fill="#6A8EC4"/>
+          <circle cx="188" cy="74" r="5.5" fill="#F2D56B"/>
+        </g>
+        <path d="M168 28 l8 16 6-2-4 8 10 2-12 4 2 8-8-6-6 8-2-10-8 2 6-8z" fill="#5C4A3A"/>
+      </svg>
+    </div>
+    <div class="card-body">
+      <h3>Freehand stroke</h3>
+      <p>Drag to sketch. The line is smoothed a little so the flowers do not jitter on every wobble.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="corners" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#fffaf4;">
+      <svg viewBox="0 0 220 180" width="100%" height="170" aria-label="Clicked corners joined by straight lines">
+        <polyline points="36,140 36,48 150,48 150,110 196,110" fill="none" stroke="#E4EDD8" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+        <polyline points="36,140 36,48 150,48 150,110 196,110" fill="none" stroke="#8C7B68" stroke-width="1.5"/>
+        <g stroke="#5E7A4E" stroke-width="0.5">
+          <circle cx="36" cy="128" r="5.5" fill="#F2A3B5"/>
+          <circle cx="36" cy="96" r="6.5" fill="#F08A4B"/>
+          <circle cx="36" cy="64" r="5" fill="#8EB4E0"/>
+          <circle cx="70" cy="48" r="6" fill="#F2D56B"/>
+          <circle cx="108" cy="48" r="5.5" fill="#E87A8A"/>
+          <circle cx="150" cy="70" r="6.5" fill="#6A8EC4"/>
+          <circle cx="150" cy="100" r="5" fill="#C4A8D8"/>
+          <circle cx="178" cy="110" r="6" fill="#F2A3B5"/>
+        </g>
+        <g fill="#fff" stroke="#5C4A3A" stroke-width="1.5">
+          <circle cx="36" cy="140" r="5"/>
+          <circle cx="36" cy="48" r="5"/>
+          <circle cx="150" cy="48" r="5"/>
+          <circle cx="150" cy="110" r="5"/>
+          <circle cx="196" cy="110" r="5"/>
+        </g>
+      </svg>
+    </div>
+    <div class="card-body">
+      <h3>Click the corners</h3>
+      <p>Each click drops a point. Straight segments join them, the same language as the L.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="smooth" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#fffaf4;">
+      <svg viewBox="0 0 220 180" width="100%" height="170" aria-label="Clicked points with a smooth curve through them">
+        <path d="M32 142 C32 80 70 36 118 52 C166 68 150 120 196 108" fill="none" stroke="#E4EDD8" stroke-width="16" stroke-linecap="round"/>
+        <path d="M32 142 C32 80 70 36 118 52 C166 68 150 120 196 108" fill="none" stroke="#8C7B68" stroke-width="1.5" stroke-linecap="round"/>
+        <g stroke="#5E7A4E" stroke-width="0.5">
+          <circle cx="40" cy="124" r="6" fill="#F2A3B5"/>
+          <circle cx="52" cy="88" r="5" fill="#8EB4E0"/>
+          <circle cx="78" cy="58" r="7" fill="#F08A4B"/>
+          <circle cx="112" cy="52" r="5.5" fill="#F2D56B"/>
+          <circle cx="146" cy="72" r="6.5" fill="#E87A8A"/>
+          <circle cx="158" cy="100" r="5" fill="#C4A8D8"/>
+          <circle cx="186" cy="108" r="6.5" fill="#6A8EC4"/>
+        </g>
+        <g fill="#fff" stroke="#5C4A3A" stroke-width="1.5">
+          <circle cx="32" cy="142" r="5"/>
+          <circle cx="78" cy="44" r="5"/>
+          <circle cx="128" cy="58" r="5"/>
+          <circle cx="196" cy="108" r="5"/>
+        </g>
+      </svg>
+    </div>
+    <div class="card-body">
+      <h3>Smooth through clicks</h3>
+      <p>Each click drops a point, and a curve bends through them. Good for arches and swags.</p>
+    </div>
+  </div>
+</div>

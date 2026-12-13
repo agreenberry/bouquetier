@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spike: side-view flowers</title>
+<style>
+  :root { --paper: #fbf8f3; --ink: #3a3431; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 Georgia, 'Iowan Old Style', serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-weight: normal; font-size: 28px; margin: 0 0 4px; }
+  h2 { font-weight: normal; font-size: 20px; margin: 48px 0 4px; }
+  p.note { margin: 0 0 18px; color: #7a706a; max-width: 680px; }
+  button { font: inherit; font-size: 13px; padding: 6px 14px; border: 1px solid #d8cfc6; background: #fff; border-radius: 999px; cursor: pointer; color: var(--ink); }
+  button:hover { background: #f3ede6; }
+  .grid { display: grid; grid-template-columns: 110px repeat(4, 1fr); gap: 4px 8px; align-items: center; }
+  .grid .col { text-align: center; font-size: 13px; color: #7a706a; letter-spacing: .04em; text-transform: uppercase; }
+  .grid .row { font-size: 13px; color: #7a706a; }
+  .grid svg { width: 100%; height: auto; display: block; }
+  .stage { position: relative; height: 560px; margin-top: 8px; }
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .box { position: absolute; left: 22%; right: 22%; top: 120px; bottom: 120px; background: #fff; box-shadow: 0 1px 0 rgba(0,0,0,.03); display: grid; place-items: center; text-align: center; padding: 24px; }
+  .box h3 { font-weight: normal; font-size: 30px; margin: 0; letter-spacing: .02em; }
+  .box p { margin: 6px 0 0; color: #8a7f78; font-style: italic; }
+  .controls { display: flex; gap: 8px; margin-bottom: 8px; }
+  /* growing */
+  .grow .stem { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw var(--dur, .9s) cubic-bezier(.3,.6,.3,1) var(--d, 0s) forwards; }
+  .grow .pop { transform-origin: 0 0; transform: scale(0); animation: pop .8s cubic-bezier(.2,.9,.3,1.25) var(--d, 0s) forwards; }
+  .grow .fleck { opacity: 0; animation: fade 1s ease var(--d, 0s) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes pop { to { transform: scale(1); } }
+  @keyframes fade { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .grow * { animation-duration: 1ms !important; animation-delay: 0s !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Side-view flowers: a throwaway sketch</h1>
+  <p class="note">Each flower is a few irregular shapes in 2–3 flat, slightly translucent tones. No outlines, no rings of identical petals. Reroll to see how much each one varies.</p>
+  <div class="controls"><button id="reroll">Reroll flowers</button></div>
+  <div class="grid" id="grid"></div>
+
+  <h2>Clinging to a box, growing on load</h2>
+  <p class="note">Two corner clusters planted just inside the box edge. The box sits on top, so the flowers look like they spill out from behind it.</p>
+  <div class="controls"><button id="replay">Grow again</button><button id="reseed">New garden</button></div>
+  <div class="stage" id="stage">
+    <svg id="garden" viewBox="0 0 1052 560" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="box"><div><h3>Amelia &amp; Rowan</h3><p>the fourteenth of June</p></div></div>
+  </div>
+</main>
+<script>
+/* ---------- seeded randomness ---------- */
+function rngFrom(seed) {
+  let a = 0; for (const ch of String(seed)) a = Math.imul(a ^ ch.charCodeAt(0), 2654435761) >>> 0;
+  const next = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  return { r: next, range: (lo, hi) => lo + (hi - lo) * next(), pick: (arr) => arr[Math.floor(next() * arr.length)], chance: (p) => next() < p };
+}
+const f = (n) => Math.round(n * 10) / 10;
+
+/* ---------- colour ---------- */
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+function mix(a, b, t) { const A = hexToRgb(a), B = hexToRgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+const INK = '#4a2634';
+function tones(base) {
+  return { light: mix(base, '#ffffff', .45), base, mid: mix(base, INK, .18), deep: mix(base, INK, .45), veil: mix(base, '#ffffff', .72) };
+}
+const GREEN = { leaf: '#8a9a6c', sage: '#a3b08c', dark: '#5f6e48', stem: '#56603f' };
+
+/* ---------- shape primitives ---------- */
+// Smooth closed path through points (Catmull-Rom → cubic Bézier).
+function smooth(pts, tension = 1) {
+  const n = pts.length; let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    const k = tension / 6;
+    d += `C${f(p1[0] + (p2[0] - p0[0]) * k)} ${f(p1[1] + (p2[1] - p0[1]) * k)} ${f(p2[0] - (p3[0] - p1[0]) * k)} ${f(p2[1] - (p3[1] - p1[1]) * k)} ${f(p2[0])} ${f(p2[1])}`;
+  }
+  return d + 'Z';
+}
+// A petal from base (0,0) growing toward -y. belly < 1 → widest near the tip; > 1 → widest near the base.
+function petal(rng, len, wid, o = {}) {
+  const { belly = 1, wobble = .08, bend = 0, asym = 0, tip = 'round', n = 9, wedge = false } = o;
+  const right = [], left = [];
+  for (let i = 1; i < n; i++) {
+    const t = i / n, tt = Math.pow(t, belly);
+    let w = wedge ? wid * (.12 + .88 * Math.pow(t, .55)) : wid * Math.pow(Math.sin(Math.PI * tt), .85);
+    if (tip === 'point') w *= Math.min(1, (1 - t) * 3.2);
+    const y = -len * t, x0 = bend * t * t * len;
+    right.push([x0 + w * (1 + asym) + rng.range(-wobble, wobble) * wid, y + rng.range(-1, 1)]);
+    left.push([x0 - w * (1 - asym) + rng.range(-wobble, wobble) * wid, y + rng.range(-1, 1)]);
+  }
+  const top = [];
+  const tx = bend * len;
+  if (tip === 'teeth') {
+    const tw = wid * .92;
+    top.push([tx + tw * .9, -len * .97], [tx + tw * .45, -len * 1.02], [tx + tw * .15, -len * .95], [tx - tw * .2, -len * 1.03], [tx - tw * .5, -len * .95], [tx - tw * .85, -len * .99]);
+  } else if (tip === 'ruffle') {
+    const tw = wid * .7;
+    for (let k = 0; k <= 4; k++) top.push([tx + tw - (2 * tw * k) / 4, -len * (1 + (k % 2 ? -.06 : .02) + rng.range(-.03, .03))]);
+  } else top.push([tx + rng.range(-.1, .1) * wid, -len * 1.01]);
+  return smooth([[0, 0], ...right, ...top, ...left.reverse()]);
+}
+// Crescent band: thick in the middle, tapering at both ends. Opens downward.
+function crescent(rng, rx, ryOuter, ryInner, wob = .06) {
+  const out = [], inn = [], n = 10;
+  for (let i = 0; i <= n; i++) {
+    const a = Math.PI * (i / n);
+    out.push([Math.cos(a) * rx * (1 + rng.range(-wob, wob)), -Math.sin(a) * ryOuter * (1 + rng.range(-wob, wob))]);
+  }
+  for (let i = n - 1; i >= 1; i--) {
+    const a = Math.PI * (i / n);
+    inn.push([Math.cos(a) * rx * .92, -Math.sin(a) * ryInner]);
+  }
+  return smooth([...out, ...inn]);
+}
+// Irregular blob around (0,0).
+function blob(rng, rx, ry, wob = .12, n = 9) {
+  const pts = [];
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + rng.range(-.15, .15); const k = 1 + rng.range(-wob, wob); pts.push([Math.cos(a) * rx * k, Math.sin(a) * ry * k]); }
+  return smooth(pts);
+}
+const P = (d, fill, op = .9, tr = '') => `<path d="${d}" fill="${fill}" fill-opacity="${op}"${tr ? ` transform="${tr}"` : ''}/>`;
+const G = (tr, inner, cls = '', style = '') => `<g${tr ? ` transform="${tr}"` : ''}${cls ? ` class="${cls}"` : ''}${style ? ` style="${style}"` : ''}>${inner}</g>`;
+
+/* ---------- flowers (local coords: base at 0,0, head grows toward -y) ---------- */
+function sepals(rng, n, len, spread, colour = GREEN.dark) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const a = 180 + (n === 1 ? 0 : -spread + (2 * spread * i) / (n - 1)) + rng.range(-8, 8);
+    s += P(petal(rng, len * rng.range(.8, 1.1), len * .22, { tip: 'point', belly: 1.3, bend: rng.range(-.2, .2) }), colour, .85, `rotate(${f(a)})`);
+  }
+  return s;
+}
+
+function tulip(rng, hex) {
+  const c = tones(hex), H = rng.range(54, 64), W = rng.range(19, 23);
+  const lean = rng.range(-4, 4);
+  let s = '';
+  // back petals peek out at the shoulders
+  s += P(petal(rng, H * .96, W * .85, { belly: 1.35, bend: -.06, tip: 'point' }), c.mid, .88, `translate(-7 -2) rotate(-12)`);
+  s += P(petal(rng, H * .98, W * .85, { belly: 1.35, bend: .06, tip: 'point' }), c.mid, .88, `translate(7 -2) rotate(12)`);
+  // shadow inside the cup opening
+  s += P(blob(rng, W * .7, H * .14), c.deep, .75, `translate(0 ${f(-H * .86)})`);
+  // the front petals
+  s += P(petal(rng, H, W * 1.05, { belly: 1.25, tip: 'point', bend: rng.range(-.04, .04) }), c.base, .93);
+  s += P(petal(rng, H * .9, W * .78, { belly: 1.3, tip: 'point', bend: .08 }), mix(c.base, c.light, .35), .9, `translate(-9 0) rotate(5)`);
+  s += P(petal(rng, H * .9, W * .78, { belly: 1.3, tip: 'point', bend: -.08 }), c.base, .9, `translate(9 0) rotate(-5)`);
+  // a lighter stroke of colour down the middle petal, and a deeper wash at the base
+  s += P(petal(rng, H * .78, W * .3, { belly: 1.1, tip: 'point', wobble: .15 }), c.veil, .55, `translate(${f(rng.range(-5, -1))} -4)`);
+  s += P(blob(rng, W * .75, H * .12), c.deep, .3, `translate(0 ${f(-H * .1)})`);
+  return G(`rotate(${f(lean)})`, s);
+}
+
+function rose(rng, hex) {
+  const c = tones(hex), S = rng.range(.92, 1.08);
+  let s = sepals(rng, 3, 16, 65);
+  // guard petals flaring out at the sides
+  s += P(petal(rng, 30, 19, { belly: .75, tip: 'ruffle', bend: -.18 }), c.light, .9, `translate(-6 -3) rotate(-50)`);
+  s += P(petal(rng, 30, 19, { belly: .75, tip: 'ruffle', bend: .18 }), c.light, .9, `translate(6 -3) rotate(50)`);
+  // the back of the cup, and the dark opening at the top
+  s += P(blob(rng, 18, 19, .05), c.mid, .93, `translate(0 -29)`);
+  s += P(blob(rng, 12, 5, .12), c.deep, .85, `translate(${f(rng.range(-2, 2))} -45)`);
+  s += P(crescent(rng, 7, 4.5, 2.5, .12), c.mid, .9, `translate(${f(rng.range(-3, 1))} -43) rotate(${f(rng.range(160, 200))})`);
+  // two petals wrapped around the bud from either side, crossing at the front
+  s += P(petal(rng, 44, 15, { belly: .95, bend: .14 }), c.base, .93, `translate(-12 -1) rotate(20)`);
+  s += P(petal(rng, 40, 14, { belly: .95, bend: -.14 }), mix(c.base, c.light, .35), .9, `translate(12 -1) rotate(-22)`);
+  // the front bowl, with a pale rolled lip
+  s += P(crescent(rng, 23, 21, 8, .05), c.base, .94, `translate(0 -20) rotate(180)`);
+  s += P(crescent(rng, 21, 4, 1.5, .08), c.veil, .45, `translate(0 -21) rotate(180)`);
+  s += P(blob(rng, 12, 4, .15), c.deep, .25, `translate(0 -6)`);
+  return G(`scale(${f(S)})`, s);
+}
+
+function peony(rng, hex) {
+  const c = tones(hex), S = rng.range(.92, 1.08);
+  let s = sepals(rng, 3, 15, 70);
+  // back fan of petals
+  for (let i = 0; i < 7; i++) {
+    const a = -72 + i * 24 + rng.range(-6, 6);
+    s += P(petal(rng, rng.range(36, 44), rng.range(15, 19), { belly: .75, tip: 'ruffle' }), c.mid, .82, `rotate(${f(a)})`);
+  }
+  // ruffled crown: many small petals scattered over the dome
+  for (let i = 0; i < 13; i++) {
+    const a = rng.range(-Math.PI, 0), rr = rng.range(.2, 1);
+    const x = Math.cos(a) * 24 * rr, y = -36 + Math.sin(a) * 12 * rr;
+    const col = rng.pick([c.light, c.base, c.veil, c.light]);
+    s += P(petal(rng, rng.range(14, 22), rng.range(8, 12), { belly: .7, tip: 'ruffle', wobble: .14 }), col, .85, `translate(${f(x)} ${f(y + 10)}) rotate(${f(x * 2.4 + rng.range(-15, 15))})`);
+  }
+  // a little warmth in the heart
+  s += P(blob(rng, 10, 5), c.deep, .45, `translate(${f(rng.range(-4, 4))} -30)`);
+  // front cupping petals
+  [-48, -18, 14, 44].forEach((a) => { s += P(petal(rng, rng.range(28, 34), rng.range(19, 23), { belly: .8, tip: 'ruffle' }), rng.chance(.5) ? c.base : mix(c.base, c.light, .4), .9, `rotate(${f(a + rng.range(-5, 5))})`); });
+  // one loose petal falling open
+  const side = rng.chance(.5) ? 1 : -1;
+  s += P(petal(rng, 30, 15, { belly: .7, tip: 'ruffle', bend: .25 * side }), c.light, .88, `translate(${side * 14} -6) rotate(${side * rng.range(95, 115)})`);
+  return G(`scale(${f(S)})`, s);
+}
+
+function cosmos(rng, hex, tilt) {
+  const c = tones(hex), R = rng.range(30, 36), n = 8;
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const a = (i * 360) / n + rng.range(-7, 7);
+    const len = R * rng.range(.88, 1.08);
+    s += G(`rotate(${f(a)})`, P(petal(rng, len, R * .27, { wedge: true, tip: 'teeth', wobble: .07, asym: rng.range(-.1, .1) }), i % 3 ? c.base : mix(c.base, c.light, .3), .9) +
+      P(petal(rng, len * .45, R * .16, { belly: .9, wobble: .2 }), c.deep, .38));
+  }
+  s += `<circle r="${f(R * .23)}" fill="#5a1e2c" fill-opacity=".92"/>`;
+  for (let i = 0; i < 13; i++) { const a = rng.range(0, Math.PI * 2), rr = R * rng.range(.16, .3); s += `<circle cx="${f(Math.cos(a) * rr)}" cy="${f(Math.sin(a) * rr)}" r="${f(rng.range(1, 2.2))}" fill="#e3b04b" fill-opacity=".9"/>`; }
+  // face tilted toward the viewer, then the whole head lifted off the stem
+  return G(`translate(0 ${f(-R * .7)}) rotate(${f(tilt ?? rng.range(-20, 20))}) scale(1 ${f(rng.range(.62, .8))})`, s);
+}
+
+const FLOWERS = { tulip, rose, peony, cosmos };
+
+/* ---------- greenery and bits ---------- */
+function leaf(rng, len, col = GREEN.leaf) { return P(petal(rng, len, len * .2, { belly: 1.15, tip: 'point', bend: rng.range(-.2, .2), wobble: .1 }), col, .85); }
+function fern(rng, len) {
+  let s = `<path class="stem" pathLength="1" d="M0 0Q${f(rng.range(-6, 6))} ${f(-len / 2)} 0 ${f(-len)}" fill="none" stroke="${GREEN.dark}" stroke-width=".9"/>`;
+  const n = Math.round(len / 9);
+  for (let i = 1; i <= n; i++) {
+    const y = -len * (i / (n + .6)), k = 1 - i / (n + 2);
+    s += P(petal(rng, 12 * k + 4, 3.4 * k + 1.2, { tip: 'point', belly: 1.2 }), i % 2 ? GREEN.leaf : GREEN.sage, .85, `translate(0 ${f(y)}) rotate(${f(-58 + rng.range(-8, 8))})`);
+    s += P(petal(rng, 12 * k + 4, 3.4 * k + 1.2, { tip: 'point', belly: 1.2 }), i % 2 ? GREEN.sage : GREEN.leaf, .85, `translate(0 ${f(y)}) rotate(${f(58 + rng.range(-8, 8))})`);
+  }
+  return s;
+}
+function bud(rng, hex) { const c = tones(hex); return sepals(rng, 2, 7, 35) + P(petal(rng, 13, 4.5, { tip: 'point', belly: 1.4 }), c.base, .9) + P(petal(rng, 9, 2, { tip: 'point' }), c.deep, .5, 'translate(1.5 -1)'); }
+function spray(rng, hex) {
+  const c = tones(hex); let s = '';
+  const n = 3 + Math.floor(rng.r() * 3);
+  for (let i = 0; i < n; i++) {
+    const a = -90 + rng.range(-55, 55), L = rng.range(10, 24), r = a * Math.PI / 180;
+    const x = Math.cos(r) * L, y = Math.sin(r) * L;
+    s += `<path d="M0 0Q${f(x * .3)} ${f(y * .7)} ${f(x)} ${f(y)}" fill="none" stroke="${GREEN.stem}" stroke-width=".6"/>`;
+    for (let k = 0; k < 5; k++) { const q = k / 5 * Math.PI * 2 + rng.r(); s += `<circle cx="${f(x + Math.cos(q) * 2.4)}" cy="${f(y + Math.sin(q) * 2.4)}" r="${f(rng.range(1.4, 2.2))}" fill="${rng.pick([c.light, c.veil, c.base])}" fill-opacity=".85"/>`; }
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="1" fill="${c.deep}" fill-opacity=".7"/>`;
+  }
+  return s;
+}
+function flecks(rng, hex, n, rx, ry, cy) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const a = rng.range(0, Math.PI * 2), k = rng.range(.85, 1.35);
+    s += P(blob(rng, rng.range(1.2, 3.5), rng.range(.8, 2.4), .3, 6), rng.pick([tones(hex).light, tones(hex).veil, GREEN.sage]), .7, `translate(${f(Math.cos(a) * rx * k)} ${f(cy + Math.sin(a) * ry * k)}) rotate(${f(rng.range(0, 180))})`);
+  }
+  return s;
+}
+
+/* ---------- a single specimen on its stem, for the grid ---------- */
+function specimen(kind, hex, seed) {
+  const rng = rngFrom(seed);
+  const top = { x: 100 + rng.range(-6, 6), y: kind === 'cosmos' ? 82 : 102 };
+  const ctrl = { x: 100 + rng.range(-16, 16), y: 170 };
+  const stem = `<path d="M100 236Q${f(ctrl.x)} ${f(ctrl.y)} ${f(top.x)} ${f(top.y)}" fill="none" stroke="${GREEN.stem}" stroke-width="1.6" stroke-linecap="round"/>`;
+  const lx = (100 + ctrl.x) / 2, ly = 200;
+  const leaves = G(`translate(${f(lx)} ${ly}) rotate(${f(rng.range(28, 48))})`, leaf(rng, kind === 'tulip' ? 70 : 34)) +
+    (kind === 'tulip' ? G(`translate(${f(lx)} 214) rotate(${f(rng.range(-40, -25))})`, leaf(rng, 58, GREEN.sage)) : G(`translate(${f(lx + 2)} 176) rotate(${f(rng.range(-50, -30))})`, leaf(rng, 26, GREEN.sage)));
+  const head = G(`translate(${f(top.x)} ${f(top.y)}) scale(1.45)`, FLOWERS[kind](rng, hex));
+  return `<svg viewBox="0 0 200 240">${flecks(rng, hex, 6, 46, 30, 70)}${stem}${leaves}${head}</svg>`;
+}
+
+const ROWS = [
+  ['Blush & rose', { tulip: '#e2a0a8', rose: '#d9879a', peony: '#eab2b8', cosmos: '#e59aa6' }],
+  ['Terracotta & mustard', { tulip: '#e0743f', rose: '#d4654a', peony: '#eda55a', cosmos: '#e8a242' }],
+  ['Dusty blue & lilac', { tulip: '#9fb4d8', rose: '#b6a8d4', peony: '#c3cce6', cosmos: '#a9bde0' }],
+];
+let gridSeed = 1;
+function drawGrid() {
+  const g = document.getElementById('grid');
+  let h = '<div></div>' + Object.keys(FLOWERS).map((k) => `<div class="col">${k}${k === 'cosmos' ? ' (face-on)' : ' (side)'}</div>`).join('');
+  ROWS.forEach(([label, cols], r) => { h += `<div class="row">${label}</div>` + Object.keys(FLOWERS).map((k, i) => specimen(k, cols[k], `${gridSeed}-${r}-${i}`)).join(''); });
+  g.innerHTML = h;
+}
+
+/* ---------- a corner cluster that grows ---------- */
+const SETS = [
+  ['#e2a0a8', '#e0743f', '#eda55a', '#9fb4d8', '#f0e6d8'],
+  ['#d9879a', '#eab2b8', '#b6a8d4', '#f3d9d4', '#a3b08c'],
+  ['#9fb4d8', '#c3cce6', '#e8a242', '#f0d58c', '#f6efe4'],
+  ['#e0743f', '#d4654a', '#eda55a', '#f0d58c', '#e2a0a8'],
+];
+let PALETTE = SETS[0];
+function cluster(rng, corner, arms, t0) {
+  // Sprigs are planted just inside the box, along two edges that meet at a corner,
+  // and lean outward. Near the corner they are long and full; along the arms they taper off.
+  const out = [];
+  const n = 40;
+  for (let i = 0; i < n; i++) {
+    const atCorner = rng.chance(.35);
+    const arm = rng.pick(arms);
+    const dist = atCorner ? rng.range(0, 30) : 20 + Math.pow(rng.r(), 1.7) * 260;
+    const sx = corner.x + arm.along[0] * dist - arm.normal[0] * 10;
+    const sy = corner.y + arm.along[1] * dist - arm.normal[1] * 10;
+    const normalDeg = Math.atan2(arm.normal[1], arm.normal[0]) * 180 / Math.PI;
+    const alongDeg = Math.atan2(arm.along[1], arm.along[0]) * 180 / Math.PI;
+    // lean away from the corner a little; at the corner itself, fan across the diagonal
+    let delta = ((alongDeg - normalDeg + 540) % 360) - 180;
+    const dir = atCorner ? normalDeg - delta * rng.range(.1, .9) : normalDeg + delta * rng.range(-.1, .45);
+    const rad = dir * Math.PI / 180;
+    const taper = 1 - dist / 340;
+    const wisp = rng.chance(.14);
+    const len = wisp ? rng.range(110, 175) * (.6 + .4 * taper) : rng.range(22, 85) * taper + 14;
+    const bend = rng.range(-30, 30) * (wisp ? 1.4 : 1);
+    const ex = sx + Math.cos(rad) * len, ey = sy + Math.sin(rad) * len;
+    const qx = (sx + ex) / 2 + Math.cos(rad + Math.PI / 2) * bend, qy = (sy + ey) / 2 + Math.sin(rad + Math.PI / 2) * bend;
+    const tangent = Math.atan2(ey - qy, ex - qx) * 180 / Math.PI;
+    const big = taper > .55;
+    const kind = wisp ? rng.pick(['bud', 'spray', 'cosmos', 'spray'])
+      : big ? rng.pick(['tulip', 'rose', 'peony', 'cosmos', 'cosmos', 'fern', 'fern', 'spray', 'bud'])
+      : rng.pick(['cosmos', 'bud', 'spray', 'fern', 'fern', 'tulip']);
+    const hex = rng.pick(PALETTE);
+    const d = t0 + (dist / 260) * 1.1 + (wisp ? .5 : 0) + rng.range(0, .35);
+    out.push({ sx, sy, qx, qy, ex, ey, tangent, kind, hex, d, taper, z: kind === 'fern' ? 0 : kind === 'bud' || kind === 'spray' ? 1 : 2 + rng.r() });
+  }
+  out.sort((a, b) => a.z - b.z);
+  let s = '';
+  for (const p of out) {
+    const rot = p.tangent + 90;
+    if (p.kind === 'fern') {
+      const L = Math.hypot(p.ex - p.sx, p.ey - p.sy);
+      s += G(`translate(${f(p.sx)} ${f(p.sy)}) rotate(${f(Math.atan2(p.ey - p.sy, p.ex - p.sx) * 180 / Math.PI + 90)})`, G('', fern(rng, Math.min(L * 1.2, 90)), 'pop', `--d:${f(p.d)}s;animation-duration:1.4s`));
+      continue;
+    }
+    s += `<path class="stem" pathLength="1" style="--d:${f(p.d)}s" d="M${f(p.sx)} ${f(p.sy)}Q${f(p.qx)} ${f(p.qy)} ${f(p.ex)} ${f(p.ey)}" fill="none" stroke="${GREEN.stem}" stroke-width="${p.kind === 'bud' || p.kind === 'spray' ? .8 : 1.2}" stroke-linecap="round"/>`;
+    if (rng.chance(.7)) {
+      const t = rng.range(.35, .6), lx = (1 - t) ** 2 * p.sx + 2 * (1 - t) * t * p.qx + t * t * p.ex, ly = (1 - t) ** 2 * p.sy + 2 * (1 - t) * t * p.qy + t * t * p.ey;
+      s += G(`translate(${f(lx)} ${f(ly)}) rotate(${f(rot + (rng.chance(.5) ? 1 : -1) * rng.range(35, 60))})`, G('', leaf(rng, rng.range(18, 32), rng.pick([GREEN.leaf, GREEN.sage])), 'pop', `--d:${f(p.d + .5)}s`));
+    }
+    const head = p.kind === 'bud' ? bud(rng, p.hex) : p.kind === 'spray' ? spray(rng, p.hex) : FLOWERS[p.kind](rng, p.hex, 0);
+    const sc = p.kind === 'bud' || p.kind === 'spray' ? rng.range(.9, 1.3) : rng.range(.72, 1.02) * (.7 + .4 * p.taper);
+    s += G(`translate(${f(p.ex)} ${f(p.ey)}) rotate(${f(rot)}) scale(${f(sc)})`, G('', head, 'pop', `--d:${f(p.d + .75)}s`));
+    s += G(`translate(${f(p.ex)} ${f(p.ey)})`, flecks(rng, p.hex, 3, 34, 30, -10), 'fleck', `--d:${f(p.d + 1.1)}s`);
+  }
+  return s;
+}
+let gardenSeed = 7;
+function drawGarden() {
+  const svg = document.getElementById('garden');
+  const W = 1052, x0 = W * .22, x1 = W * .78, y0 = 120, y1 = 440;
+  const rng = rngFrom('garden-' + gardenSeed);
+  PALETTE = SETS[gardenSeed % SETS.length];
+  svg.innerHTML = '<g class="grow">' + cluster(rng, { x: x0, y: y0 }, [{ along: [0, 1], normal: [-1, 0] }, { along: [1, 0], normal: [0, -1] }], 0) + cluster(rng, { x: x1, y: y1 }, [{ along: [0, -1], normal: [1, 0] }, { along: [-1, 0], normal: [0, 1] }], .6) + '</g>';
+}
+
+document.getElementById('reroll').onclick = () => { gridSeed++; drawGrid(); };
+document.getElementById('replay').onclick = () => { const svg = document.getElementById('garden'); const html = svg.innerHTML; svg.innerHTML = ''; requestAnimationFrame(() => { svg.innerHTML = html; }); };
+document.getElementById('reseed').onclick = () => { gardenSeed++; drawGarden(); };
+drawGrid();
+drawGarden();
+</script>
+</body>
+</html>

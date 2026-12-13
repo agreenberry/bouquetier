@@ -6,7 +6,7 @@ import { breathBloom, breathOnStem, breathSide } from './flowers/breath'
 import { budsBloom, budsOnStem, budsSide } from './flowers/buds'
 import { cosmosFace, cosmosOnStem, cosmosSide } from './flowers/cosmos'
 import { daisyFace, daisyOnStem, daisySide } from './flowers/daisy'
-import { eucalyptusBloom, eucalyptusOnStem, eucalyptusSide } from './flowers/eucalyptus'
+import { eucalyptusFace, eucalyptusOnStem, eucalyptusSide } from './flowers/eucalyptus'
 import { fernBloom, fernOnStem, fernSide } from './flowers/fern'
 import { forgetmeBloom, forgetmeOnStem, forgetmeSide } from './flowers/forgetme'
 import { larkspurBloom, larkspurOnStem, larkspurSide } from './flowers/larkspur'
@@ -72,7 +72,7 @@ export function flowerViews(id: CatalogId, colour?: BloomColour): Views {
           ranunculusOnStem(dye(blush), fresh()),
           ranunculusSide(dye(blush), fresh()),
         ],
-        FACE,
+        ['-72 -72 144 144', '0 0 280 340', '0 0 280 340'],
       )
     case 'anemone':
       return views(
@@ -165,13 +165,15 @@ export function flowerViews(id: CatalogId, colour?: BloomColour): Views {
         ['0 0 280 340', '0 0 280 340', '0 0 280 340'],
       )
     }
-    case 'eucalyptus': {
-      const ink = colour?.hex
+    case 'eucalyptus':
       return views(
-        [eucalyptusBloom(fresh(), ink), eucalyptusOnStem(fresh(), ink), eucalyptusSide(fresh(), ink)],
-        ['0 0 280 340', '0 0 280 340', '0 0 280 340'],
+        [
+          eucalyptusFace(48, dye(WHITE), fresh()),
+          eucalyptusOnStem(dye(WHITE), fresh()),
+          eucalyptusSide(dye(WHITE), fresh()),
+        ],
+        ['-72 -72 144 144', '0 0 280 340', '0 0 280 340'],
       )
-    }
     case 'willow': {
       const ink = colour?.hex
       return views(

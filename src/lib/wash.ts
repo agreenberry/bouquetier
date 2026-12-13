@@ -11,6 +11,10 @@ export type WashLayer = {
   rows: WashRow[]
   at?: string
   after?: string
+  /** Pigment for this layer. Falls back to the bloom dye. */
+  ink?: string
+  /** Paler copy of each petal, same placement, scaled from the petal base. */
+  veil?: number
 }
 
 export function group(transform: string | undefined, inner: string): string {
@@ -58,12 +62,16 @@ export function paintWash(
         .map((p) => {
           const path = paths[p.row[5]]
           if (!path) return ''
-          const fill = mix(colour, '#FFFFFF', p.row[6])
+          const ink = layer.ink ?? colour
+          const fill = mix(ink, '#FFFFFF', p.row[6])
           const body = `<path d="${path}" stroke="none" fill="${fill}" fill-opacity="${p.row[7]}"/>`
-          const heart = p.row[8]
-            ? `<path d="${path}" stroke="none" fill="${colour}" fill-opacity="${p.row[8]}" transform="scale(0.56)"/>`
+          const veil = layer.veil
+            ? `<path d="${path}" stroke="none" fill="${mix(ink, '#FFFFFF', Math.min(0.92, p.row[6] + 0.42))}" fill-opacity="${p.row[7]}" transform="scale(${f2(layer.veil)})"/>`
             : ''
-          return group(p.tr, body + heart)
+          const heart = p.row[8]
+            ? `<path d="${path}" stroke="none" fill="${ink}" fill-opacity="${p.row[8]}" transform="scale(0.56)"/>`
+            : ''
+          return group(p.tr, body + veil + heart)
         })
         .join('')
       return group(layer.at, petals + (layer.after ?? ''))

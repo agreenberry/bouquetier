@@ -2,15 +2,23 @@
 name: drawing-watercolor-flowers
 description: >-
   Draws bouquetier watercolor SVG flowers from a reference image or written
-  inspiration (species, palette, mood). Use when turning a flower photo,
-  species note, or paint description into SVG with three views: bloom (face),
-  on stem, and side. Triggers: images, inspiration, SVG, watercolor, bloom,
-  stem, side.
+  inspiration (species, palette, mood). Asks for that inspiration before any
+  SVG. Use when turning a flower photo, species note, or paint description
+  into SVG with three views: bloom (face), on stem, and side. Triggers:
+  images, inspiration, SVG, watercolor, bloom, stem, side.
 ---
 
 # Drawing watercolor flowers
 
 Paint the referenced species in this repo's soft-wash SVG. Bloom, on stem, and side share one petal vocabulary. A recoloured peony is a failed flower.
+
+## Ask first
+
+Before any petal, ask for inspiration: a reference image, a written note, or both. If none was supplied, stop. Do not invent species traits, palette, or petal structure to fill the gap.
+
+If a reference is already attached, use it. Record what you took — silhouette, outer petals, layers, centre, stem, leaves, palette — in the sheet below. A photo decides structure. A written note decides species, palette, and mood. When both exist, the image wins on structure and the note wins on palette and mood.
+
+Do not copy the picture, a signature, a copyright line, or embed the photo in the SVG.
 
 Read `src/lib/wash.ts` and the closest species module before writing. If an export named here has moved, follow the file.
 
@@ -19,7 +27,7 @@ Read `src/lib/wash.ts` and the closest species module before writing. If an expo
 | Open rays, air between petals | `src/lib/flowers/cosmos.ts` |
 | Narrow rays, textured disc | `src/lib/flowers/daisy.ts` |
 | One whorl of broad petals, dark eye | `src/lib/flowers/anemone.ts` |
-| Cupped rounds, green button | `src/lib/flowers/ranunculus.ts` |
+| Rose spiral, gold eye | `src/lib/flowers/ranunculus.ts`, `src/lib/flowers/ranunculus-layout.ts` |
 | Overlapping tepals, not a ring | `src/lib/flowers/tulip.ts` |
 | Dense irregular mound, stamens | `src/lib/peony.ts`, `src/lib/peony-layout.ts` |
 
@@ -27,7 +35,7 @@ Do not start from `HEADS` in `src/lib/forms.ts`. Those heads use `petalD` and `P
 
 ## Read the reference
 
-Fill this sheet before any SVG. A photo sets structure. A written note sets species, palette, and mood; it does not invent petal count. When both exist, the image wins on structure and the note wins on palette and mood.
+Fill this sheet from the inspiration before any SVG. A note names the species; it does not invent a petal count the reference did not show.
 
 ```
 Species:
@@ -50,10 +58,10 @@ Build petals with `paintWash` from `src/lib/wash.ts`. Pass the caller's `Rng` fr
 
 - Store two to four cubics in a `PATHS` record. Base near `y = 0..8`, tip toward negative Y, so `rotate` spins the petal around the flower centre. Length roughly 40–80, same units as cosmos and peony.
 - `ring(n, key, sx, lift, opacity, opts)` builds a full whorl. `arc(...)` builds a fan between two angles. `opts.sy` foreshortens, `opts.y` shifts along the petal, `opts.heart` sets the inner wash.
-- `paintWash` draws every petal white first (paper; the page must not show through), then `mix(colour, '#FFFFFF', mixTowardWhite)` at `fill-opacity`. A non-zero `innerWash` paints the same path in the pure colour at `scale(0.56)`. Petal nodes are `stroke="none"`.
+- `paintWash` draws every petal white first (paper; the page must not show through), then `mix(colour, '#FFFFFF', mixTowardWhite)` at `fill-opacity`. A non-zero `innerWash` paints the same path in the pure colour at `scale(0.56)`. A layer `veil` (a scale around 0.75–0.85) paints a paler smaller copy in that same placement when the reference keeps pigment at the rim. Petal nodes are `stroke="none"`.
 - Put the centre on that layer's `after`: `disc`, `dots`, `blob`, or a white ellipse under a coloured ellipse. Stamens may be short round-capped strokes, as in `peony.ts`. Petals may not.
 - `spin` jitters rotation and scale. Tight cups about 1–2 (tulip). Loose rays about 3–4 (cosmos, anemone).
-- Petal colour is the reference hex on `BloomColour`. Greens are `G.fern`, `G.sage`, and `G.stem` from `src/lib/colour.ts` unless the reference leaves are a different green.
+- Petal colour is the reference hex on `BloomColour`. A layer's `ink` overrides that dye when the reference changes colour inward; the dye tints the structure. Greens are `G.fern`, `G.sage`, and `G.stem` from `src/lib/colour.ts` unless the reference leaves are a different green.
 
 Leaves use `washed(path, fill, opacity)` or `veined(...)`. Prefer `SILHOUETTE` (`needle`, `lance`, `lobe`, `pinna`, `sepal`, `round`) when it matches; otherwise add a cubic. `stem(d, width)` is fill none, stroke `G.fern`, `stroke-linecap="round"`, width about 1.6–2.4.
 
@@ -75,7 +83,7 @@ Keep the file under about 200 lines. If hand-placed rows would pass that, split 
 
 Study canvas, same as peony and cosmos: on-stem bloom near `(150, 108–132)`, stem down to about `y = 328`, framed `0 0 280 340`. Side bloom near `(140, 140–200)`, stem to about `y = 308`.
 
-**Bloom.** Face-on head. Radial flowers use `ring`. Goblets use overlapping paths (tulip `back` / `left` / `right`), not a ring.
+**Bloom.** Face-on head. Radial flowers use `ring`. Goblets use overlapping paths (tulip `back` / `left` / `right`), not a ring. A spiral or an irregular mound is hand-placed rows with uneven gaps, as in the peony, so the head is not a perfect circle.
 
 **On stem.** SVG order is paint order. Emit leaves, then `stem(...)`, then `group('translate(...)', bloom(...))`. The stem's top coordinate sits inside the bloom. Leaves attach to the stem. Reuse the face `bloom`, not the side layers. A squash such as peony's `scale(0.62 0.5)` may seat the head; it is still the face.
 
