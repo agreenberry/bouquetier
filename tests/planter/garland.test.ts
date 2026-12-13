@@ -20,7 +20,10 @@ function plantOne(seed: string, dials: BloomOptions) {
 
 const MAX = { density: 1, wildness: 1, reach: 220, overlap: 40 }
 
-for (const seed of ['a', 'b', 'c']) for (const dials of [{}, MAX] as BloomOptions[]) {
+// the brief's two dial sets, plus small reaches and a big size, where drawn art is longer than the reach allows
+const DIALS: BloomOptions[] = [{}, MAX, { reach: 20 }, { reach: 60, size: 2 }, { reach: 0 }]
+
+for (const seed of ['a', 'b', 'c']) for (const dials of DIALS) {
   describe(`seed ${seed}, dials ${JSON.stringify(dials)}`, () => {
     const o = resolveOptions({ seed, ...dials }, META)
     const pieces = plantOne(seed, dials)
@@ -73,7 +76,7 @@ for (const seed of ['a', 'b', 'c']) for (const dials of [{}, MAX] as BloomOption
       for (const p of pieces.filter(p => p.role === 'greenery' || (p.role === 'filler' && !META.find(m => m.id === p.art)!.head))) {
         const m = META.find(m => m.id === p.art)!
         const r = p.scale / o.size
-        expect(r).toBeGreaterThanOrEqual(.8 - 1e-9); expect(r).toBeLessThanOrEqual(1.15 + 1e-9)
+        expect(r).toBeGreaterThanOrEqual(.45 - 1e-9); expect(r).toBeLessThanOrEqual(1.15 + 1e-9)
         expect(p.len).toBeCloseTo(m.length! * p.scale)
       }
     })

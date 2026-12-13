@@ -117,7 +117,8 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     for (const n of normals) out = Math.max(out, Math.cos((dir - n) * D))
     const head = role === 'bloom' ? 26 * scale : 6
     if (out > .15) len = Math.min(len, Math.max(4, (o.reach - head) / out))
-    // a base up to 3px outside eats into the 1.25·reach allowance, so the tip stays within it
+    // a base up to 3px outside eats into the 1.25·reach allowance, so the tip stays within it.
+    // This is the last time len grows or is capped: after it, the art choice may only shrink len.
     len = Math.max(0, Math.min(len, 1.25 * o.reach - Math.max(0, lateral)))
 
     let art: ArtMeta | undefined
@@ -135,9 +136,13 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
         if (l < shortest) shortest = l
       }
       const L = best > 0 ? best : shortest
+      // stretch up to 1.15; shrink as far as the reach needs (the drawn length never passes the cap),
+      // but a piece shrunk below .45 reads as a crumb: drop it
+      const ratio = len / (L * o.size)
+      if (!(ratio >= .45)) return undefined
       art = rng.pick(entries.filter((m) => m.length === L))
-      scale = o.size * clamp(len / (L * o.size), .8, 1.15)
-      len = L * scale
+      scale = o.size * Math.min(ratio, 1.15)
+      len = L * scale // ≤ the capped len, and consistent with scale
       mirror = !curlsRight(dir, normals) // curl away from the box, never back toward it
     } else {
       art = rng.pick(entries) // filler head (QA lace, baby's breath): planter stem, head always at size
@@ -216,11 +221,12 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
   for (let k = 0; k < knotBlooms && knotMix.length; k++) {
     const b = weighted(knotMix), color = colorFor(b.kind, b.color)
     const [cx, cy] = inward(rng.range(-o.overlap * .5, 12)), a = (diag + rng.range(-80, 80)) * D, r = rng.range(0, 26)
-    add({ kind: b.kind, color, spot: { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }, len: rng.range(4, 22), scale: rng.range(.95, 1.15), z: 2 + rng.r(), delay: spec.t0 + rng.range(0, .3), group: 'knot', gn: diag, normals: spec.normals, u: 0 })
+    const gn = diag + rng.range(-60, 60) * .9 // the knot fans: each piece leans its own way off the diagonal (sketch :668, :672, pulled .9 at :663)
+    add({ kind: b.kind, color, spot: { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }, len: rng.range(4, 22), scale: rng.range(.95, 1.15), z: 2 + rng.r(), delay: spec.t0 + rng.range(0, .3), group: 'knot', gn, normals: spec.normals, u: 0 })
   }
   for (let k = 0; k < 4 + Math.round(4 * o.density) && o.mix.greens.length; k++) {
-    const kind = rng.pick(o.mix.greens), [cx, cy] = inward(rng.range(-4, 10))
-    add({ kind, spot: { x: cx, y: cy }, len: rng.range(55, 95), z: rng.r() * 1.2, delay: spec.t0 + rng.range(0, .4), group: 'knot', gn: diag, normals: spec.normals, u: 0 })
+    const kind = rng.pick(o.mix.greens), [cx, cy] = inward(rng.range(-4, 10)), gn = diag + rng.range(-85, 85) * .9
+    add({ kind, spot: { x: cx, y: cy }, len: rng.range(55, 95), z: rng.r() * 1.2, delay: spec.t0 + rng.range(0, .4), group: 'knot', gn, normals: spec.normals, u: 0 })
   }
   for (let k = 0; k < 5; k++) {
     const [cx, cy] = inward(rng.range(-6, 6))

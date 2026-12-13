@@ -20,8 +20,11 @@ export function habit(rng: Rng, role: Role, kind: string, normal: number, normal
   void normals
   const sd = -90
   const s = Math.sin(normal * D)
-  if (DRAPERS.has(kind) && s > -.7 && rng.chance(s > .7 ? .6 : .25))
-    return 90 + (Math.cos(normal * D) || (rng.chance(.5) ? 1 : -1)) * rng.range(10, 45)
+  if (DRAPERS.has(kind) && s > -.7 && rng.chance(s > .7 ? .6 : .25)) {
+    // cos(90°) is ~6e-17, not 0: compare with a tolerance so a bottom edge's drapers tilt either way
+    const c = Math.cos(normal * D)
+    return 90 + (Math.abs(c) < 1e-9 ? (rng.chance(.5) ? 1 : -1) : c) * rng.range(10, 45)
+  }
   const [a, b] = PULL[role] ?? PULL.greenery
   const pull = rng.range(a, b)
   return sd + turnTo(sd, normal + rng.range(-25, 25)) * pull

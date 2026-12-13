@@ -48,3 +48,10 @@ test('bottom-edge drapers mostly hang', () => {
   const rng = rngFrom('d'); const dirs = Array.from({ length: 200 }, () => habit(rng, 'greenery', 'tendril', 90, [90]))
   expect(dirs.filter(d => Math.abs(turnTo(90, d)) <= 45).length / dirs.length).toBeGreaterThan(.5)
 })
+test('bottom-edge drapers hang tilted, not plumb', () => {
+  const rng = rngFrom('d'); const dirs = Array.from({ length: 400 }, () => habit(rng, 'greenery', 'tendril', 90, [90]))
+  expect(dirs.some(d => Math.abs(d - 90) < 1e-6)).toBe(false)
+  const hang = dirs.filter(d => Math.abs(turnTo(90, d)) <= 45)
+  expect(hang.filter(d => Math.abs(turnTo(90, d)) >= 10 - 1e-9).length / hang.length).toBeGreaterThan(.8)
+  expect(hang.some(d => turnTo(90, d) <= -10) && hang.some(d => turnTo(90, d) >= 10)).toBe(true)
+})
