@@ -1,0 +1,326 @@
+import type { ArtMeta, BloomKind, Piece, Size, View } from '../types'
+import { rngFrom, type Rng } from '../rng'
+import type { Outline } from './outline'
+import type { Resolved } from './options'
+import { clampOut, curlsRight, faceSun, habit, MIN_OUT, outBy, sunAngleAt, turnTo } from './directions'
+import { stemAt } from './stem'
+
+/** One garland: a knot at `corner` (outline s) and arms walking the outline from it. */
+export type GarlandSpec = { corner: number /* outline s */; normals: number[]; arms: { dir: 1 | -1; length: number }[]; t0: number; knot: number /* knot size multiplier, 1 = normal */ }
+
+export const TUCK_KINDS: ReadonlySet<BloomKind> = new Set<BloomKind>(['rose', 'peony', 'cosmos', 'anemone', 'sweet pea', 'daisy'])
+export const KNOT_KINDS: ReadonlySet<BloomKind> = new Set<BloomKind>(['rose', 'peony', 'cosmos', 'anemone', 'sweet pea'])
+
+const SPIKES: ReadonlySet<string> = new Set(['hyacinth', 'snapdragon'])
+const WISPS = ['tendril', 'buds', "queen anne's lace", 'larkspur', 'grass', 'sweet pea', 'snapdragon', 'tendril']
+const TAILS = ['tendril', 'buds', "baby's breath", 'grass']
+const D = Math.PI / 180
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+type Grown = 'bloom' | 'greenery' | 'filler'
+type Index = { byKind: Map<string, ArtMeta[]>; byKindView: Map<string, ArtMeta[]> }
+const indexes = new WeakMap<ArtMeta[], Index>()
+function indexOf(meta: ArtMeta[]): Index {
+  let ix = indexes.get(meta)
+  if (ix) return ix
+  ix = { byKind: new Map(), byKindView: new Map() }
+  for (const m of meta) {
+    const a = ix.byKind.get(m.kind) ?? []; a.push(m); ix.byKind.set(m.kind, a)
+    const k = m.kind + '|' + m.view, b = ix.byKindView.get(k) ?? []; b.push(m); ix.byKindView.set(k, b)
+  }
+  indexes.set(meta, ix)
+  return ix
+}
+
+/** Where a piece starts: a free point (projected onto the outline) or a known outline distance + offset. */
+type Spot = { x: number; y: number } | { s: number; lateral: number }
+/** A piece before the planter decides its direction, place on the box, length and art. */
+type Draft = {
+  kind: string; color?: string; spot: Spot; len: number; scale?: number; z: number; delay: number
+  group: Piece['group']; gn: number /* growth normal fed to habit */; normals: number[]; u: number
+}
+type Info = { gn: number; u: number }
+
+/**
+ * Port of the sketch's garland() (painted-v13 :646–741, plus the per-piece decisions of its render()),
+ * generalised to walk any outline. Returns pieces as data; nothing is drawn here.
+ */
+export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolved, meta: ArtMeta[], size: Size): Piece[] {
+  const ix = indexOf(meta)
+  // Side streams, so optional or render-only randomness never shifts the main sequence:
+  // turning the sun on changes head rotations only, never positions, directions or lengths.
+  const sunRng = rngFrom(`${o.seed}:sun@${Math.round(spec.corner)}`)
+  const stemRng = rngFrom(`${o.seed}:stems@${Math.round(spec.corner)}`)
+  const pieces: Piece[] = []
+  const info = new Map<Piece, Info>()
+
+  const roleOf = (kind: string) => ix.byKind.get(kind)?.[0]?.role
+  const listed = new Map<string, string | undefined>()
+  for (const b of o.mix.blooms) if (b.color && !listed.get(b.kind)) listed.set(b.kind, b.color)
+  for (const f of o.mix.fillers) if (f.color && !listed.get(f.kind)) listed.set(f.kind, f.color)
+  const colorFor = (kind: string, given?: string) => given ?? listed.get(kind) ?? rng.pick(o.palette)
+
+  const corner = outline.at(spec.corner)
+  let dx = 0, dy = 0
+  for (const n of spec.normals) { dx += Math.cos(n * D); dy += Math.sin(n * D) }
+  const dl = Math.hypot(dx, dy)
+  const diag = dl > 1e-9 ? Math.atan2(dy, dx) / D : spec.normals[0] ?? -90
+  const inward = (k: number): [number, number] => [corner.x + Math.cos(diag * D) * k, corner.y + Math.sin(diag * D) * k]
+
+  // anchor = outline distance + signed offset along that point's normal; at(s) + normal·lateral is the point.
+  // Arm spots already know theirs, so only free points pay for a projection.
+  const anchorOf = (sp: Spot): Piece['anchor'] => {
+    if ('s' in sp) return { s: ((sp.s % outline.length) + outline.length) % outline.length, lateral: sp.lateral }
+    const pr = outline.project(sp.x, sp.y), n = outline.at(pr.s).normal * D
+    return { s: pr.s, lateral: (sp.x - pr.x) * Math.cos(n) + (sp.y - pr.y) * Math.sin(n) }
+  }
+  const pointOf = (a: Piece['anchor']): [number, number] => {
+    const pt = outline.at(a.s), n = pt.normal * D
+    return [pt.x + Math.cos(n) * a.lateral, pt.y + Math.sin(n) * a.lateral]
+  }
+  const placed = (sp: Spot): { x: number; y: number; anchor: Piece['anchor'] } => {
+    const anchor = anchorOf(sp)
+    if ('x' in sp) return { x: sp.x, y: sp.y, anchor }
+    const [x, y] = pointOf(anchor)
+    return { x, y, anchor }
+  }
+  const variant = (kind: string, view: View): ArtMeta | undefined => {
+    const exact = ix.byKindView.get(kind + '|' + view)
+    if (exact?.length) return rng.pick(exact)
+    const any = (ix.byKind.get(kind) ?? []).filter((m) => !(kind === 'tulip' && m.view === 'top'))
+    return any.length ? rng.pick(any) : undefined
+  }
+  const extra = (kind: 'leaf' | 'fleck' | 'bed') => {
+    const list = ix.byKind.get(kind)
+    return list?.length ? rng.pick(list) : undefined
+  }
+
+  // Order (controller ruling 6): habit → clampOut → base onto the box → reach → art → bend.
+  const add = (dr: Draft): Piece | undefined => {
+    const role = roleOf(dr.kind) as Grown | undefined
+    if (role !== 'bloom' && role !== 'greenery' && role !== 'filler') return undefined
+    const entries = ix.byKind.get(dr.kind)!
+    const normals = dr.normals.slice() // every piece owns its normals (layouts may mirror them in place)
+    const dir = clampOut(habit(rng, role, dr.kind, dr.gn, normals), normals, MIN_OUT[role])
+
+    // every stem starts on the box: its border, or just under it, never out in the open
+    const anchor = anchorOf(dr.spot)
+    const lateral = clamp(anchor.lateral, -o.overlap, 3)
+    anchor.lateral = lateral
+    const [x, y] = pointOf(anchor)
+
+    // reach: no tip grows farther than this from the box
+    const whole = entries[0].length !== undefined // greenery and whole-piece filler; else a filler head
+    let scale = role === 'bloom' ? (dr.scale ?? 1) * o.size : o.size
+    let len = dr.len * (o.reach / 110) * o.size
+    let out = -Infinity
+    for (const n of normals) out = Math.max(out, Math.cos((dir - n) * D))
+    const head = role === 'bloom' ? 26 * scale : 6
+    if (out > .15) len = Math.min(len, Math.max(4, (o.reach - head) / out))
+    // a base up to 3px outside eats into the 1.25·reach allowance, so the tip stays within it
+    len = Math.max(0, Math.min(len, 1.25 * o.reach - Math.max(0, lateral)))
+
+    let art: ArtMeta | undefined
+    let mirror = false
+    if (role === 'bloom') {
+      const view: View = SPIKES.has(dr.kind) ? 'one' : len < 20 ? (rng.chance(.6) ? 'top' : 'three') : rng.pick<View>(['side', 'three', 'three'])
+      art = variant(dr.kind, dr.kind === 'tulip' && view === 'top' ? 'three' : view)
+    } else if (whole) {
+      // greenery and whole-piece filler: the drawn variant whose length best fits, stretched a little
+      const want = len / o.size
+      let best = -Infinity, shortest = Infinity
+      for (const m of entries) {
+        const l = m.length ?? 0
+        if (l <= want && l > best) best = l
+        if (l < shortest) shortest = l
+      }
+      const L = best > 0 ? best : shortest
+      art = rng.pick(entries.filter((m) => m.length === L))
+      scale = o.size * clamp(len / (L * o.size), .8, 1.15)
+      len = L * scale
+      mirror = !curlsRight(dir, normals) // curl away from the box, never back toward it
+    } else {
+      art = rng.pick(entries) // filler head (QA lace, baby's breath): planter stem, head always at size
+      scale = o.size
+    }
+    if (!art) return undefined
+
+    // stem bow; a stem lying near the edge bows outward so it never curls into the box
+    let bend: number | undefined
+    if (len > 0) {
+      const coin = stemRng.chance(.5) ? 1 : -1
+      const sign = outBy(dir, normals) < 25 ? (curlsRight(dir, normals) ? 1 : -1) : coin
+      bend = sign * stemRng.range(.18, .34) * len
+    }
+
+    const tx = x + Math.cos(dir * D) * len, ty = y + Math.sin(dir * D) * len
+    let rot = dir + 90
+    if (art.view === 'top') rot = rng.range(-30, 30)
+    else if (art.view === 'side' || art.view === 'three') rot = faceSun(sunRng, rot, sunAngleAt(o.sun, tx, ty, size))
+
+    const p: Piece = {
+      art: art.id, role, kind: art.kind, x, y, dir, normals, len, rot, scale, mirror,
+      z: dr.z, delay: dr.delay, group: dr.group, anchor,
+    }
+    if (role !== 'greenery' && dr.color !== undefined) p.color = dr.color
+    if (bend !== undefined) p.bend = bend
+    pieces.push(p)
+    info.set(p, { gn: dr.gn, u: dr.u })
+
+    if (role === 'bloom') {
+      if (len > 30 && rng.chance(.7)) {
+        const t = rng.range(.35, .6), q = stemAt(p, t)
+        const lr = q.angle + 90 + (rng.chance(.5) ? 1 : -1) * rng.range(35, 60)
+        const lm = extra('leaf'), ll = rng.range(14, 24)
+        if (lm) pieces.push({
+          art: lm.id, role: 'leaf', kind: 'leaf', x: q.x, y: q.y, dir: lr - 90, normals: normals.slice(), len: 0, rot: lr,
+          scale: o.size * ll / Math.max(1, lm.box[3]), mirror: false, z: p.z, delay: p.delay + .4, group: 'stem-leaf', anchor: anchorOf(q),
+        })
+      }
+      if (rng.chance(.5)) {
+        const a = rng.range(0, Math.PI * 2), k = rng.range(.85, 1.35)
+        const fx = tx + Math.cos(a) * 30 * k * o.size, fy = ty + (-8 + Math.sin(a) * 26 * k) * o.size
+        const fm = extra('fleck'), fr = rng.range(0, 360)
+        if (fm) {
+          const f: Piece = {
+            art: fm.id, role: 'fleck', kind: 'fleck', x: fx, y: fy, dir: fr - 90, normals: normals.slice(), len: 0, rot: fr,
+            scale: o.size, mirror: false, z: p.z + .01, delay: p.delay + 1, group: 'fleck', anchor: anchorOf({ x: fx, y: fy }),
+          }
+          if (p.color !== undefined) f.color = p.color
+          pieces.push(f)
+        }
+      }
+    }
+    return p
+  }
+
+  const bed = (sp: Spot, dir: number, normals: number[], sz: number, delay: number) => {
+    const m = extra('bed')
+    if (!m) return
+    const { x, y, anchor } = placed(sp)
+    pieces.push({
+      art: m.id, role: 'bed', kind: 'bed', x, y, dir, normals: normals.slice(), len: 0, rot: dir + 90, scale: sz * o.size, mirror: false,
+      z: 1, delay, group: 'bed', anchor,
+    })
+  }
+
+  const knotMix = (() => {
+    const k = o.mix.blooms.filter((b) => KNOT_KINDS.has(b.kind))
+    return k.length ? k : o.mix.blooms.filter((b) => b.kind !== 'tulip')
+  })()
+  const tuckMix = o.mix.blooms.filter((b) => TUCK_KINDS.has(b.kind))
+  const weighted = <T extends { weight: number }>(a: T[]) => rng.weighted(a, a.map((b) => b.weight))
+
+  // the knot: the fullest blooms, greenery fanning behind, a bed of leaves under it all
+  const knotBlooms = Math.round((3 + Math.round(3 * o.density)) * spec.knot)
+  for (let k = 0; k < knotBlooms && knotMix.length; k++) {
+    const b = weighted(knotMix), color = colorFor(b.kind, b.color)
+    const [cx, cy] = inward(rng.range(-o.overlap * .5, 12)), a = (diag + rng.range(-80, 80)) * D, r = rng.range(0, 26)
+    add({ kind: b.kind, color, spot: { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }, len: rng.range(4, 22), scale: rng.range(.95, 1.15), z: 2 + rng.r(), delay: spec.t0 + rng.range(0, .3), group: 'knot', gn: diag, normals: spec.normals, u: 0 })
+  }
+  for (let k = 0; k < 4 + Math.round(4 * o.density) && o.mix.greens.length; k++) {
+    const kind = rng.pick(o.mix.greens), [cx, cy] = inward(rng.range(-4, 10))
+    add({ kind, spot: { x: cx, y: cy }, len: rng.range(55, 95), z: rng.r() * 1.2, delay: spec.t0 + rng.range(0, .4), group: 'knot', gn: diag, normals: spec.normals, u: 0 })
+  }
+  for (let k = 0; k < 5; k++) {
+    const [cx, cy] = inward(rng.range(-6, 6))
+    bed({ x: cx + rng.range(-14, 14), y: cy + rng.range(-14, 14) }, diag + rng.range(-70, 70), spec.normals, 1.1, spec.t0 + rng.range(.1, .4))
+  }
+
+  // the arms: a garland walks the outline from the knot and thins toward its end
+  const avail = new Set<string>([...o.mix.greens, ...o.mix.fillers.map((f) => f.kind), ...o.mix.blooms.map((b) => b.kind)])
+  const tails = TAILS.filter((k) => avail.has(k) && roleOf(k) !== 'bloom')
+  for (const arm of spec.arms) {
+    if (!(arm.length > 0)) continue
+    const sOf = (s: number) => spec.corner + arm.dir * s
+    const at = (s: number) => {
+      const pt = outline.at(sOf(s))
+      return { ...pt, ad: arm.dir > 0 ? pt.along : pt.along + 180 }
+    }
+    let s = 20
+    while (s < arm.length) {
+      const u = s / arm.length, sf = 1 - .55 * u
+      const lateral = rng.range(-o.overlap * .85, 8 + 14 * sf)
+      const n = at(s).normal
+      const d = spec.t0 + u * 1.5 + rng.range(0, .3)
+      const base = { spot: { s: sOf(s), lateral }, delay: d, group: 'arm' as const, gn: n, normals: [n], u }
+      if (rng.chance(.5 * (1 - u) + .18)) {
+        if (o.mix.blooms.length) {
+          const b = weighted(o.mix.blooms)
+          add({ ...base, kind: b.kind, color: colorFor(b.kind, b.color), len: rng.range(6, 20 + 26 * o.wildness) * sf, scale: (.72 + .35 * sf) * rng.range(.9, 1.1), z: 1.6 + rng.r() * 1.4 })
+        }
+      } else if (o.mix.fillers.length) {
+        const f = rng.pick(o.mix.fillers)
+        add({ ...base, kind: f.kind, color: colorFor(f.kind, f.color), len: rng.range(45, 75) * (.6 + .5 * sf), z: .8 + rng.r() * 1.8 })
+      }
+      const greens = 1 + (rng.chance(.5) ? 1 : 0)
+      for (let g = 0; g < greens && o.mix.greens.length; g++) {
+        const kind = rng.pick(o.mix.greens)
+        add({ ...base, kind, spot: { s: sOf(s) + rng.range(-6, 6), lateral: lateral + rng.range(-6, 6) }, len: rng.range(36, 64) * (.6 + .5 * sf), z: rng.chance(.25) ? 2.4 + rng.r() : rng.r() * 1.8, delay: d + rng.range(-.1, .2) })
+      }
+      s += (40 - 22 * o.density) * (.75 + .5 * sf) * rng.range(.8, 1.15)
+    }
+    // the leaf bed runs the whole arm, a little past the last bloom
+    for (let b = 6; b < arm.length + 20; b += rng.range(11, 16)) {
+      const lateral = rng.range(-o.overlap * .6, 6), u = b / arm.length
+      const pt = at(b), delta = turnTo(pt.normal, pt.ad)
+      bed({ s: sOf(b), lateral }, pt.normal + delta * rng.range(.1, .6) + rng.range(-30, 30), [pt.normal], 1 - .35 * Math.min(1, u), spec.t0 + u * 1.5 + rng.range(.1, .3))
+    }
+    // the garland trails off along the edge (or hangs, under a bottom edge)
+    for (let k = 0; k < 2 && tails.length; k++) {
+      const ss = arm.length + k * 14, n = at(ss).normal
+      const kind = rng.pick(tails)
+      add({ kind, color: roleOf(kind) === 'filler' ? colorFor(kind) : undefined, spot: { s: sOf(ss), lateral: 4 }, len: rng.range(40, 62), z: 1.5, delay: spec.t0 + 1.6 + k * .15, group: 'tail', gn: n, normals: [n], u: 1 })
+    }
+  }
+
+  // tucked blooms: stemless heads that fill the gaps and sit a little on top
+  const heads: [number, number][] = []
+  for (const p of pieces) if (p.role === 'bloom') heads.push([p.x + Math.cos(p.dir * D) * p.len, p.y + Math.sin(p.dir * D) * p.len])
+  const clear = (x: number, y: number, r: number) => heads.every(([hx, hy]) => Math.hypot(hx - x, hy - y) > r)
+  const tuck = (sp: Spot, gn: number, normals: number[], sz: number, delay: number) => {
+    if (!tuckMix.length) return
+    const b = weighted(tuckMix), color = colorFor(b.kind, b.color), z = 3.2 + rng.r() * .5
+    const dir = clampOut(habit(rng, 'bloom', b.kind, gn, normals), normals, 0)
+    const art = variant(b.kind, rng.chance(.65) ? 'top' : 'three')
+    if (!art) return
+    const { x, y, anchor } = placed(sp)
+    const rot = art.view === 'top' ? rng.range(-40, 40) : faceSun(sunRng, dir + 90, sunAngleAt(o.sun, x, y, size))
+    const p: Piece = { art: art.id, role: 'bloom', kind: b.kind, x, y, dir, normals: normals.slice(), len: 0, rot, scale: sz * o.size, mirror: false, z, delay, group: 'tuck', anchor }
+    if (color !== undefined) p.color = color
+    pieces.push(p)
+    heads.push([x, y])
+  }
+  for (let k = 0; k < 2 + Math.round(2 * o.density); k++) {
+    const [cx, cy] = inward(rng.range(-o.overlap * .4, 18)), a = rng.range(0, Math.PI * 2), r = rng.range(14, 34)
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r
+    if (clear(x, y, 18)) tuck({ x, y }, diag, spec.normals, rng.range(.62, .82), spec.t0 + rng.range(.6, 1))
+  }
+  for (const arm of spec.arms) {
+    if (!(arm.length > 0)) continue
+    for (let s = 24; s < arm.length * .92; s += rng.range(16, 24)) {
+      const lateral = rng.range(-o.overlap * .5, 14 * (1 - s / arm.length) + 6)
+      const sp = { s: spec.corner + arm.dir * s, lateral }, a = anchorOf(sp), [x, y] = pointOf(a), n = outline.at(a.s).normal
+      if (clear(x, y, 30 - 10 * o.density) && rng.chance(.55 + .35 * o.density))
+        tuck(sp, n, [n], rng.range(.45, .7) * (1 - .35 * s / arm.length), spec.t0 + (s / arm.length) * 1.5 + rng.range(.7, 1))
+    }
+  }
+
+  // no bare bases: a stem that couldn't start on the box gets a bloom over its base.
+  // A base lies |lateral| from its outline point, so only a deep inward offset (a concave
+  // shape, a thin box) can leave it outside by more than 5; skip the rest without measuring.
+  for (const p of pieces.slice()) {
+    const i = info.get(p)
+    if (i && p.anchor.lateral < -5 && outline.outside(p.x, p.y) > 5) tuck(p.anchor, i.gn, p.normals, .55, p.delay + .3)
+  }
+
+  // wisps: longer, looser stems that start from inside a bunch (never from a lone end)
+  const wispKinds = WISPS.filter((k) => avail.has(k))
+  const homes = pieces.filter((p) => { const i = info.get(p); return i !== undefined && i.u < .6 })
+  const wisps = Math.round(8 * o.wildness)
+  for (let k = 0; k < wisps && homes.length && wispKinds.length; k++) {
+    const h = rng.pick(homes), kind = rng.pick(wispKinds), hi = info.get(h)!
+    add({ kind, color: roleOf(kind) === 'greenery' ? undefined : colorFor(kind), spot: h.anchor, len: rng.range(80, 140) * (.5 + o.wildness), scale: .8, z: 1.4 + rng.r(), delay: h.delay + .5, group: 'wisp', gn: hi.gn, normals: h.normals, u: hi.u })
+  }
+  return pieces
+}

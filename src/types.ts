@@ -40,6 +40,7 @@ export type Piece = {
   dir: number            // growth direction, degrees
   normals: number[]      // outward normals where it grows (1 on an edge, 2 at a corner)
   len: number            // stem length px; 0 = no planter stem
+  bend?: number          // signed sideways bow of the stem, px (see planter/stem.ts); set on every piece with len > 0
   rot: number            // rotation applied to the symbol, degrees
   scale: number
   mirror: boolean
