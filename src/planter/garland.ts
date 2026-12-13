@@ -173,7 +173,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     info.set(p, { gn: dr.gn, u: dr.u })
 
     if (role === 'bloom') {
-      if (len > 30 && rng.chance(.7)) {
+      if (p.len > 30 && rng.chance(.4)) {
         const t = rng.range(.35, .6), q = stemAt(p, t)
         const lr = q.angle + 90 + (rng.chance(.5) ? 1 : -1) * rng.range(35, 60)
         const lm = extra('leaf'), ll = rng.range(14, 24)
@@ -211,11 +211,11 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     const gn = diag + rng.range(-60, 60) * .9 // the knot fans: each piece leans its own way off the diagonal (sketch :668, :672, pulled .9 at :663)
     add({ kind: b.kind, color, spot: { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }, len: rng.range(4, 22), scale: rng.range(.95, 1.15), z: 2 + rng.r(), delay: spec.t0 + rng.range(0, .3), group: 'knot', gn, normals: spec.normals, u: 0 })
   }
-  for (let k = 0; k < 4 + Math.round(4 * o.density) && o.mix.greens.length; k++) {
+  for (let k = 0; k < 2 + Math.round(3 * o.density) && o.mix.greens.length; k++) {
     const kind = rng.pick(o.mix.greens), [cx, cy] = inward(rng.range(-4, 10)), gn = diag + rng.range(-85, 85) * .9
     add({ kind, spot: { x: cx, y: cy }, len: rng.range(55, 95), z: rng.r() * 1.2, delay: spec.t0 + rng.range(0, .4), group: 'knot', gn, normals: spec.normals, u: 0 })
   }
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 3; k++) {
     const [cx, cy] = inward(rng.range(-6, 6))
     bed({ x: cx + rng.range(-14, 14), y: cy + rng.range(-14, 14) }, diag + rng.range(-70, 70), spec.normals, 1.1, spec.t0 + rng.range(.1, .4))
   }
@@ -246,7 +246,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
         const f = rng.pick(o.mix.fillers)
         add({ ...base, kind: f.kind, color: colorFor(f.kind, f.color), len: rng.range(45, 75) * (.6 + .5 * sf), z: .8 + rng.r() * 1.8 })
       }
-      const greens = 1 + (rng.chance(.3) ? 1 : 0)
+      const greens = 1 + (rng.chance(.45) ? 1 : 0)
       for (let g = 0; g < greens && o.mix.greens.length; g++) {
         const kind = rng.pick(o.mix.greens)
         add({ ...base, kind, spot: { s: sOf(s) + rng.range(-6, 6), lateral: lateral + rng.range(-6, 6) }, len: rng.range(36, 64) * (.6 + .5 * sf), z: rng.chance(.25) ? 2.4 + rng.r() : rng.r() * 1.8, delay: d + rng.range(-.1, .2) })
@@ -254,10 +254,10 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
       s += (40 - 22 * o.density) * (.75 + .5 * sf) * rng.range(.8, 1.15)
     }
     // the leaf bed runs the whole arm, a little past the last bloom
-    for (let b = 6; b < arm.length + 20; b += rng.range(38, 52)) {
+    for (let b = 6; b < arm.length + 20; b += rng.range(40, 52)) {
       const lateral = rng.range(-o.overlap * .6, 6), u = b / arm.length
       const pt = at(b), delta = turnTo(pt.normal, pt.ad)
-      bed({ s: sOf(b), lateral }, pt.normal + delta * rng.range(.1, .6) + rng.range(-30, 30), [pt.normal], 1 - .35 * Math.min(1, u), spec.t0 + u * 1.5 + rng.range(.1, .3))
+      bed({ s: sOf(b), lateral }, pt.normal + delta * rng.range(.1, .6) + rng.range(-30, 30), [pt.normal], 2.8 - .5 * Math.min(1, u), spec.t0 + u * 1.5 + rng.range(.1, .3))
     }
     // the garland trails off along the edge (or hangs, under a bottom edge)
     for (let k = 0; k < 2 && tails.length; k++) {

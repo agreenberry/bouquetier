@@ -68,7 +68,7 @@ for (const seed of ['a', 'b', 'c']) for (const dials of DIALS) {
     test('stem leaves sit on a bloom stem', () => {
       const stems = pieces.filter(p => p.role === 'bloom' && p.len > 30)
       for (const l of pieces.filter(p => p.group === 'stem-leaf')) {
-        const on = stems.some(s => { for (let t = .35; t <= .6001; t += .005) { const q = stemAt(s, t); if (Math.hypot(q.x - l.x, q.y - l.y) < .5) return true } return false })
+        const on = stems.some(s => { for (let t = .35; t <= .6001; t += .0005) { const q = stemAt(s, t); if (Math.hypot(q.x - l.x, q.y - l.y) < .5) return true } return false })
         expect(on).toBe(true)
       }
     })

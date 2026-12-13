@@ -14,13 +14,13 @@ const finite = (...n: number[]) => n.every(Number.isFinite)
 /** Style attribute carrying the per-element custom properties that inherit into the symbol. */
 function style(p: Piece, animate: boolean): string {
   const v: string[] = []
-  if (p.color) v.push(`--bq-c:${esc(p.color)}`)
+  if (p.color) v.push(`--bq-c:${esc(p.color.replace(/[;{}]/g, ''))}`)
   if (animate) v.push(`--d:${f1(p.delay)}s`)
   return v.length ? ` style="${v.join(';')}"` : ''
 }
 
 export function renderGarden(g: Garden, meta: ArtMeta[], r: RenderOpts): { defs: string; body: string } {
-  const id = esc(r.id)
+  const id = r.id.replace(/[^A-Za-z0-9_-]/g, '-')
   const { width, height } = g.size
   const inset = Math.max(0, Math.min(g.options.overlap, 0.45 * Math.min(width, height)))
   const defs = `<clipPath id="${id}-clip"><path clip-rule="evenodd" d="${HUGE} ${g.outline.insetD(inset)}"/></clipPath>`

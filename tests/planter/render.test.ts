@@ -57,8 +57,24 @@ describe('renderGarden', () => {
   test('filler heads keep their scale at max dials', () => {
     const m = plant({ seed: 'f', size: 4, density: 1, wildness: 1 }, { width: 800, height: 500 }, META)
     const h = m.pieces.find((q) => q.role === 'filler' && META.find((a) => a.id === q.art)?.head && q.len > 0)
-    if (!h) return
+    expect(h).toBeDefined()
+    expect(h!.scale).toBe(m.options.size)
     const r = renderGarden(m, META, { id: 'z', animate: false }).body
-    expect(r).toContain(`scale(${h.mirror ? '-' : ''}${+h.scale.toFixed(3)} ${+h.scale.toFixed(3)})`)
+    expect(r).toContain(`scale(${h!.mirror ? '-' : ''}${+h!.scale.toFixed(3)} ${+h!.scale.toFixed(3)})`)
+  })
+  test('ids and colours are sanitised', () => {
+    const e = plant({ seed: 'e', flowers: [{ kind: 'rose', color: 'red;}x{' }] }, { width: 400, height: 300 }, META)
+    const r = renderGarden(e, META, { id: 'a b)c', animate: false })
+    expect(r.defs).toContain('id="a-b-c-clip"')
+    expect(r.body).toContain('url(#a-b-c-clip)')
+    expect(r.body).not.toMatch(/--bq-c:[^"]*[;}{]x/)
+  })
+  test('budget holds across seeds (real library, headroom)', () => {
+    let max = 0
+    for (let i = 0; i < 20; i++) {
+      const seed = i === 0 ? 'r' : 's' + i
+      max = Math.max(max, count(renderGarden(plant({ seed }, { width: 800, height: 500 }, library.meta), library.meta, { id: 'x', animate: true }).body))
+    }
+    expect(max).toBeLessThanOrEqual(395)
   })
 })
