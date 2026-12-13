@@ -13,3 +13,12 @@ test('library matches keep.json, ids unique, attach at origin', async () => {
 test('art library is within 80 KB gzipped', () => {
   expect(gzipSync(readFileSync('src/art/library.ts')).length).toBeLessThanOrEqual(80 * 1024)
 })
+
+test('attach point (0,0) lies within every stemmed piece box, give or take 3 units', async () => {
+  const { library } = await import('../../src/art/library')
+  const bad = library.meta
+    .filter(m => ['bloom', 'greenery', 'filler', 'leaf'].includes(m.role))
+    .filter(({ box: [x, y, w, h] }) => !(x - 3 <= 0 && 0 <= x + w + 3 && y - 3 <= 0 && 0 <= y + h + 3))
+    .map(m => m.id)
+  expect(bad).toEqual([])
+})
