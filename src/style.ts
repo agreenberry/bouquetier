@@ -25,8 +25,8 @@ export const GROW_CSS = `
 @keyframes bq-pop{from{transform:scale(0)}to{transform:scale(1)}}
 @keyframes bq-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .bq-grow{--bq-a-pop:bq-pop;--bq-a-draw:bq-draw}
-.bq-pop{transform-origin:0 0;animation:var(--bq-a-pop,none) .6s cubic-bezier(.3,1.3,.5,1) var(--d,0s) backwards}
-.bq-stem{stroke-dasharray:1;stroke-dashoffset:0;animation:var(--bq-a-draw,none) .8s ease-out var(--d,0s) backwards}
-.bq-wait,.bq-wait *{animation-play-state:paused!important}
+.bq-pop{transform-origin:0 0;animation:var(--bq-a-pop,none) .6s cubic-bezier(.3,1.3,.5,1) var(--d,0s) backwards;animation-play-state:var(--bq-ps,running)}
+.bq-stem{stroke-dasharray:1;stroke-dashoffset:0;animation:var(--bq-a-draw,none) .8s ease-out var(--d,0s) backwards;animation-play-state:var(--bq-ps,running)}
+.bq-wait{--bq-ps:paused}
 @media (prefers-reduced-motion:reduce){.bq-pop,.bq-stem{animation:none!important}}
 `

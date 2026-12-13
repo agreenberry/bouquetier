@@ -23,3 +23,21 @@ test('tone class recolours through <use>, per-use delay works', async ({ page })
   expectClose(px(30, 30), [149, 89, 106], 12)
   expectClose(px(80, 30), [255, 255, 255], 2) // still waiting: --d is 100s, so scale(0)
 })
+
+test('bq-wait pauses growth inside <use>; removing it lets it run', async ({ page }) => {
+  // delay 0s, 0.6s pop: with bq-wait on the svg it must stay at scale(0), without it it grows in
+  const waiting = html
+    .replace('<svg ', '<svg class="bq-wait" ')
+    .replace('--d:100s', '--d:0s')
+  await page.setContent(waiting)
+  await page.waitForTimeout(1500)
+  const read = async () => {
+    const png = PNG.sync.read(await page.screenshot({ scale: 'css' }))
+    const i = (30 * png.width + 80) * 4
+    return [...png.data.subarray(i, i + 3)]
+  }
+  expectClose(await read(), [255, 255, 255], 2)
+  await page.evaluate(() => document.querySelector('svg')!.classList.remove('bq-wait'))
+  await page.waitForTimeout(1500)
+  expectClose(await read(), [149, 89, 106], 12)
+})
