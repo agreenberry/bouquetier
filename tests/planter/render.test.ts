@@ -78,3 +78,23 @@ describe('renderGarden', () => {
     expect(max).toBeLessThanOrEqual(395)
   })
 })
+
+describe('leaf bed overlap', () => {
+  for (const size of [0.5, 1, 2]) {
+    test(`neighbouring arm beds overlap by ~15% (anchor.s projection tolerance 3%) at size ${size}`, () => {
+      for (const seed of ['a', 'b', 'c', 'r']) {
+        const gd = plant({ seed, size }, { width: 800, height: 500 }, library.meta)
+        const w = (p: { art: string; scale: number }) => library.meta.find((m) => m.id === p.art)!.box[2] * p.scale
+        const beds = gd.pieces.filter((p) => p.role === 'bed').sort((a, b) => a.anchor.s - b.anchor.s)
+        let pairs = 0
+        for (let i = 1; i < beds.length; i++) {
+          const ds = beds[i].anchor.s - beds[i - 1].anchor.s
+          if (ds < 40 * size - 0.01 || ds > 52 * size + 0.01) continue
+          pairs++
+          expect(Math.max(w(beds[i - 1]), w(beds[i]))).toBeGreaterThanOrEqual(ds * 1.15 * 0.97)
+        }
+        expect(pairs).toBeGreaterThan(5)
+      }
+    })
+  }
+})

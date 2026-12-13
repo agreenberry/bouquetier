@@ -186,12 +186,12 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     return p
   }
 
-  const bed = (sp: Spot, dir: number, normals: number[], sz: number, delay: number) => {
+  const bed = (sp: Spot, dir: number, normals: number[], sz: number, delay: number, cover = 0) => {
     const m = extra('bed')
     if (!m) return
     const { x, y, anchor } = placed(sp)
     pieces.push({
-      art: m.id, role: 'bed', kind: 'bed', x, y, dir, normals: normals.slice(), len: 0, rot: dir + 90, scale: sz * o.size, mirror: false,
+      art: m.id, role: 'bed', kind: 'bed', x, y, dir, normals: normals.slice(), len: 0, rot: dir + 90, scale: Math.max(sz * o.size, cover / Math.max(1, m.box[2])), mirror: false,
       z: 1, delay, group: 'bed', anchor,
     })
   }
@@ -254,10 +254,11 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
       s += (40 - 22 * o.density) * (.75 + .5 * sf) * rng.range(.8, 1.15)
     }
     // the leaf bed runs the whole arm, a little past the last bloom
-    for (let b = 6; b < arm.length + 20; b += rng.range(40, 52)) {
+    // spacing and width both scale with size; each bed is widened to overlap the next by 15%
+    for (let b = 6, step = rng.range(40, 52) * o.size; b < arm.length + 20; b += step, step = rng.range(40, 52) * o.size) {
       const lateral = rng.range(-o.overlap * .6, 6), u = b / arm.length
       const pt = at(b), delta = turnTo(pt.normal, pt.ad)
-      bed({ s: sOf(b), lateral }, pt.normal + delta * rng.range(.1, .6) + rng.range(-30, 30), [pt.normal], 2.8 - .5 * Math.min(1, u), spec.t0 + u * 1.5 + rng.range(.1, .3))
+      bed({ s: sOf(b), lateral }, pt.normal + delta * rng.range(.1, .6) + rng.range(-30, 30), [pt.normal], 2.8 - .5 * Math.min(1, u), spec.t0 + u * 1.5 + rng.range(.1, .3), step * 1.15)
     }
     // the garland trails off along the edge (or hangs, under a bottom edge)
     for (let k = 0; k < 2 && tails.length; k++) {
