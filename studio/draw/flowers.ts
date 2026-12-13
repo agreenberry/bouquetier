@@ -10,11 +10,7 @@ export type Drawn = { svg: string }
 // A `mix(a, b, t)` in the sketch becomes the nearer token: a when t < .5, else b.
 // Where a translucent wash was mixed toward white (base → light by t), the base token keeps the
 // sketch's lighter colour over paper with its opacity scaled by (1 − .45t); see `towardLight`.
-// Sketch colours with no token (all yellows) are named here so they can be swapped in one place.
-const POLLEN: Tone = 'l'          // cosmos pollen, sketch #e3b04b
-const DAISY_EYE: Tone = 'b'       // daisy dome, sketch #e9b949
-const DAISY_EYE_SHADE: Tone = 'd' // daisy dome shadow, sketch #c98a2b
-const THROAT: Fixed = 'cream'     // snapdragon throat, sketch #f2c95e
+// Yellow centres are fixed tokens (gold, amber) so they never follow the palette colour.
 
 const D = Math.PI / 180
 /** Opacity at which `b` over paper matches the sketch's mix(base, light, t) at opacity `op`. */
@@ -237,7 +233,7 @@ function cosmos(rng: Rng, view: View): string {
     const a = rng.range(0, Math.PI * 2), rr = R * rng.range(0.16, 0.3)
     pollen.push(circleD(Math.cos(a) * rr, Math.sin(a) * rr, rng.range(1, 2.2)))
   }
-  s += P(pollen.join(''), POLLEN, 0.9)
+  s += P(pollen.join(''), 'gold', 0.9)
   return faceFlower(rng, view, R, squish, s)
 }
 
@@ -269,8 +265,8 @@ function daisy(rng: Rng, view: View): string {
     front[i % 3].push(mapD(d, rotP(a)))
   }
   let s = back.map((g) => P(g.join(''), 'shade', 0.75)).join('') + front.map((g) => P(g.join(''), 'cream', 0.97)).join('')
-  s += P(blob(rng, R * 0.27, R * 0.27, 0.08), DAISY_EYE, 0.95)
-  s += P(blob(rng, R * 0.16, R * 0.14, 0.15), DAISY_EYE_SHADE, 0.6, `translate(${f(R * 0.06)} ${f(R * 0.06)})`)
+  s += P(blob(rng, R * 0.27, R * 0.27, 0.08), 'gold', 0.95)
+  s += P(blob(rng, R * 0.16, R * 0.14, 0.15), 'amber', 0.6, `translate(${f(R * 0.06)} ${f(R * 0.06)})`)
   return faceFlower(rng, view, R, squish, s)
 }
 
@@ -318,7 +314,7 @@ function snapdragon(rng: Rng): string {
     s += G(`translate(${f(x)} ${f(y)}) rotate(${f(side * rng.range(10, 30))})`,
       P(blob(rng, r, r * 0.8, 0.12, 8), rng.chance(0.5) ? 'b' : 'm', 0.92) +
       P(blob(rng, r * 0.7, r * 0.45, 0.15, 7), 'l', 0.9, `translate(${f(side * r * 0.25)} ${f(r * 0.45)})`) +
-      P(blob(rng, r * 0.3, r * 0.2, 0.2, 6), THROAT, 0.8, `translate(${f(side * r * 0.2)} ${f(r * 0.2)})`))
+      P(blob(rng, r * 0.3, r * 0.2, 0.2, 6), 'gold', 0.8, `translate(${f(side * r * 0.2)} ${f(r * 0.2)})`))
   }
   return s
 }

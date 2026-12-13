@@ -3,7 +3,8 @@ import { FLOWER_DRAWERS } from '../../studio/draw/flowers'
 
 const shapes = (s: string) => (s.match(/<(path|circle|ellipse)\b/g) ?? []).length
 // Spikes are many small florets, so they may go up to 24 shapes.
-// The tulip is painted in 4–5 washes in the approved sketch; adding layers to reach 7 would change it.
+// The tulip is painted in 4–5 washes in the approved sketch. Spec: "Fix how a flower looks by reshaping
+// its outline, never by adding layers", so it is not padded up to 7.
 const MAX: Record<string, number> = { hyacinth: 24, snapdragon: 24 }
 const MIN: Record<string, number> = { tulip: 4 }
 

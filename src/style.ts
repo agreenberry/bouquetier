@@ -5,6 +5,7 @@ const FIXED: Record<string, string> = {
   euc: '#9cb0a2', eucl: '#bccabd', olive: '#98a68a', olived: '#77866b',
   wire: '#6f7a5c', vein: '#76835a',
   ink: '#3a2430', cream: '#ffffff', shade: '#c4c7c0', dew: '#dfe6dc',
+  gold: '#e5b34a', amber: '#c98a2b',
 }
 
 const fixedCss = Object.entries(FIXED)

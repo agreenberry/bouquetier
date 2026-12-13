@@ -2,6 +2,7 @@ export type Tone = 'l' | 'b' | 'm' | 'd' | 'v'
 export type Fixed =
   | 'leaf' | 'sage' | 'dark' | 'stem' | 'euc' | 'eucl' | 'olive'
   | 'olived' | 'wire' | 'vein' | 'ink' | 'cream' | 'shade' | 'dew'
+  | 'gold' | 'amber'
 
 /** One decimal place, as a string; never "-0". */
 export const f = (n: number): string => String(Math.round(n * 10) / 10 + 0)
