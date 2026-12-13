@@ -167,7 +167,7 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
       if (!(size.width > 0) || !(size.height > 0)) { clear(); return }
       ensureSvg()
       replant(size)
-      draw(garden, animate && grow() !== false)
+      draw(garden!, animate && grow() !== false)
     }
 
     const onResize = () => guard(() => {
