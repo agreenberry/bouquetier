@@ -35,3 +35,18 @@ test('animate adds grow css and class', () => {
   expect(s).toContain('bq-grow')
   expect(s).toContain('@keyframes')
 })
+
+test('bleed widens the viewBox so the garland is inside it', () => {
+  const s = toSVG({ seed: 'st' }, size, { bleed: true })
+  const [x, y, w, h] = /viewBox="([^"]+)"/.exec(s)![1].split(' ').map(Number)
+  expect(x).toBeLessThan(0)
+  expect(w).toBe(800 - 2 * x)
+  expect(h).toBe(500 - 2 * y)
+  const pts = [...s.matchAll(/<use [^>]*transform="translate\(([-\d.]+) ([-\d.]+)\)/g)].map((m) => [+m[1], +m[2]])
+  expect(pts.length).toBeGreaterThan(0)
+  for (const [px, py] of pts) {
+    expect(px).toBeGreaterThanOrEqual(x); expect(px).toBeLessThanOrEqual(x + w)
+    expect(py).toBeGreaterThanOrEqual(y); expect(py).toBeLessThanOrEqual(y + h)
+  }
+  expect(toSVG({ seed: 'st' }, size)).toContain('viewBox="0 0 800 500"')
+})

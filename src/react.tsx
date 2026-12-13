@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { bloom, type BloomHandle } from './bloom'
 import type { BloomOptions } from './types'
 
@@ -14,20 +14,36 @@ export function Bloom(props: BloomProps) {
   const { as = 'div', className, style, children, ...options } = props
   const ref = useRef<HTMLElement>(null)
   const handle = useRef<BloomHandle | null>(null)
-  const key = JSON.stringify(options)
+  const prev = useRef<BloomOptions>(options)
   const first = useRef(true)
+  const key = JSON.stringify(options)
+  const latest = useRef(options)
+  useEffect(() => { latest.current = options })
 
+  // Re-bind when `as` changes: React creates a new element and the old handle points at a detached one.
   useEffect(() => {
     if (!ref.current) return
-    handle.current = bloom(ref.current, JSON.parse(key) as BloomOptions)
+    handle.current = bloom(ref.current, latest.current)
+    prev.current = latest.current
     return () => { handle.current?.destroy(); handle.current = null; first.current = true }
-    // mount/unmount only; later option changes go through update() below
-  }, []) // oxlint-disable-line react-hooks/exhaustive-deps
+    // option changes are handled by the update effect below
+  }, [as]) // oxlint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (first.current) { first.current = false; return }
-    handle.current?.update(JSON.parse(key) as BloomOptions)
-  }, [key])
+    const h = handle.current
+    if (!h || !ref.current) return
+    const next = latest.current
+    const removed = Object.keys(prev.current).some((k) => (prev.current as Record<string, unknown>)[k] !== undefined && (next as Record<string, unknown>)[k] === undefined)
+    prev.current = next
+    if (removed) {
+      // update() only merges, so a dropped prop can't be reverted in place: re-bloom
+      // (without a user `seed` this grows a fresh garden)
+      h.destroy()
+      handle.current = bloom(ref.current, next)
+    } else h.update(next)
+  }, [key]) // oxlint-disable-line react-hooks/exhaustive-deps
 
-  return createElement(as, { ref, className, style }, children)
+  const Tag = as as 'div'
+  return <Tag ref={ref as React.RefObject<HTMLDivElement>} className={className} style={style}>{children}</Tag>
 }

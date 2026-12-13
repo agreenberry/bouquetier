@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { act } from 'react'
+import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { __setLibraryLoader } from '../../src/bloom'
+import * as bloomMod from '../../src/bloom'
+import { __setLibraryLoader, type BloomHandle } from '../../src/bloom'
 import { Bloom } from '../../src/react'
 import { META } from '../fixtures/meta'
 
@@ -11,11 +12,13 @@ const symbols = META.map((m) => `<symbol id="${m.id}"></symbol>`).join('')
 const lib = { library: { symbols, meta: META } }
 const flush = async () => { await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)) }) }
 
-class FakeRO { constructor(_cb: () => void) {} observe() {} disconnect() {} unobserve() {} }
+let ros: FakeRO[] = []
+class FakeRO { disconnected = false; constructor(_cb: () => void) { ros.push(this) } observe() {} disconnect() { this.disconnected = true } unobserve() {} }
 class FakeIO { observe() {} disconnect() {} unobserve() {} }
 
 let host: HTMLElement, root: Root
 beforeEach(() => {
+  ros = []
   document.head.innerHTML = ''; document.body.innerHTML = ''
   host = document.createElement('div'); document.body.appendChild(host)
   root = createRoot(host)
@@ -42,13 +45,44 @@ test('renders the as element with className', async () => {
   expect(el.className).toContain('x')
 })
 
-test('changing an option updates in place without a second svg', async () => {
+test('changing an option calls update once with the new value, no second svg', async () => {
+  const spy = vi.spyOn(bloomMod, 'bloom')
   await act(async () => { root.render(<Bloom seed="r" density={1} />) })
   await flush()
-  const before = host.querySelector('svg.bq-frame')!
-  expect(before).not.toBeNull()
+  const h = spy.mock.results[0].value as BloomHandle
+  const upd = vi.spyOn(h, 'update')
   await act(async () => { root.render(<Bloom seed="r" density={2} />) })
   await flush()
+  expect(upd).toHaveBeenCalledTimes(1)
+  expect(upd.mock.calls[0][0]).toMatchObject({ density: 2 })
   expect(host.querySelectorAll('svg.bq-frame')).toHaveLength(1)
-  expect(host.querySelector('svg.bq-frame')).toBe(before)
+})
+
+test('removing a prop re-blooms: one frame, same as a fresh bloom', async () => {
+  await act(async () => { root.render(<Bloom seed="r" density={2} />) })
+  await flush()
+  await act(async () => { root.render(<Bloom seed="r" />) })
+  await flush()
+  expect(host.querySelectorAll('svg.bq-frame')).toHaveLength(1)
+  const norm = (h: string) => h.replace(/bq\d+-/g, 'bqN-')
+  const got = norm(host.querySelector('svg.bq-frame')!.innerHTML)
+  const fresh = document.createElement('div'); document.body.appendChild(fresh)
+  bloomMod.bloom(fresh, { seed: 'r' }); await flush()
+  expect(got).toBe(norm(fresh.querySelector('svg.bq-frame')!.innerHTML))
+})
+
+test('changing as leaves one frame inside the new element', async () => {
+  await act(async () => { root.render(<Bloom seed="r" />) })
+  await flush()
+  await act(async () => { root.render(<Bloom as="section" seed="r" />) })
+  await flush()
+  expect(host.querySelectorAll('svg.bq-frame')).toHaveLength(1)
+  expect(host.querySelector('section svg.bq-frame')).not.toBeNull()
+})
+
+test('StrictMode yields one frame and one live observer', async () => {
+  await act(async () => { root.render(<StrictMode><Bloom seed="r" /></StrictMode>) })
+  await flush()
+  expect(host.querySelectorAll('svg.bq-frame')).toHaveLength(1)
+  expect(ros.filter((r) => !r.disconnected)).toHaveLength(1)
 })

@@ -24,15 +24,25 @@ function shortHash(s: string): string {
 
 const num = (n: number) => String(Number.isFinite(n) ? +n.toFixed(2) : 0)
 
-/** A standalone SVG string of the frame: for build-time or server rendering. Deterministic for a given seed. */
-export function toSVG(options: BloomOptions | undefined, size: Size, opts: { animate?: boolean; id?: string } = {}): string {
+/**
+ * A standalone SVG string of the frame: for build-time or server rendering. Deterministic for a given seed.
+ *
+ * The garland grows outside the box, so there are two ways to use the result:
+ * - inline overlay (default, bleed 0): put it in the element with `position:absolute; inset:0; overflow:visible`;
+ * - standalone file, `<img>` or CSS background: pass `bleed` (`true` = just enough for the reach) so the viewBox
+ *   is `-b -b w+2b h+2b`, and offset the image by `b` px on each side so the box lines up.
+ */
+export function toSVG(options: BloomOptions | undefined, size: Size, opts: { animate?: boolean; id?: string; bleed?: number | true } = {}): string {
   const animate = opts.animate ?? false
   const seed = options?.seed ?? freshSeed()
   const w = size.width, h = size.height
-  const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${num(w)} ${num(h)}" width="${num(w)}" height="${num(h)}" overflow="visible" aria-hidden="true">`
-  if (!(w > 0) || !(h > 0)) return head + '</svg>'
-  const id = opts.id ?? 'bqs-' + shortHash(`${seed}:${w}x${h}`)
+  const empty = !(w > 0) || !(h > 0)
   const garden = plant({ ...options, seed }, size, library.meta)
+  const bleed = opts.bleed === true ? Math.ceil(garden.options.reach * garden.options.size + 40) : Math.max(0, opts.bleed || 0)
+  const b = Number.isFinite(bleed) ? bleed : 0
+  const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${num(-b)} ${num(-b)} ${num(w + 2 * b)} ${num(h + 2 * b)}" width="${num(w + 2 * b)}" height="${num(h + 2 * b)}" overflow="visible" aria-hidden="true">`
+  if (empty) return head + '</svg>'
+  const id = opts.id ?? 'bqs-' + shortHash(`${seed}:${w}x${h}`)
   const { defs, body } = renderGarden(garden, library.meta, { id, animate })
   const all = symbolsById()
   const used = new Set([...body.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]))
