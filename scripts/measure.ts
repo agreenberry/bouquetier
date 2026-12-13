@@ -1,0 +1,72 @@
+import { execSync } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { library } from '../src/art/library.ts'
+import { plant } from '../src/planter/plant.ts'
+import { toSVG } from '../src/static.ts'
+
+const root = resolve(import.meta.dirname, '..')
+const dist = resolve(root, 'dist')
+
+if (!existsSync(resolve(dist, 'index.js'))) {
+  console.log('dist/ missing: building...')
+  execSync('npm run build', { cwd: root, stdio: 'inherit' })
+}
+
+const gz = (s: string | Buffer) => gzipSync(s, { level: 9 }).length
+const read = (f: string) => readFileSync(resolve(dist, f), 'utf8')
+const kb = (n: number) => (n / 1024).toFixed(2) + ' KB'
+
+// Static (non-dynamic) imports of a built chunk
+const staticImports = (src: string) => [...src.matchAll(/(?:^|[;}\n])\s*(?:import|export)\s*(?:[^'"()]*?from\s*)?["']\.\/([^"']+)["']/g)].map((m) => m[1])
+const dynamicImports = (src: string) => [...src.matchAll(/import\(\s*["']\.\/([^"']+)["']\s*\)/g)].map((m) => m[1])
+
+const jsFiles = new Set<string>(['index.js'])
+const queue = ['index.js']
+while (queue.length) {
+  const f = queue.pop()!
+  for (const dep of staticImports(read(f))) if (!jsFiles.has(dep)) { jsFiles.add(dep); queue.push(dep) }
+}
+const artFiles = new Set<string>()
+for (const f of jsFiles) for (const d of dynamicImports(read(f))) artFiles.add(d)
+for (const a of artFiles) jsFiles.delete(a)
+
+const sizes = [...jsFiles].map((f) => ({ f, gz: gz(read(f)) })).sort((a, b) => b.gz - a.gz)
+const jsGz = sizes.reduce((n, s) => n + s.gz, 0)
+const artGz = [...artFiles].reduce((n, f) => n + gz(read(f)), 0)
+
+// the frame's own elements: everything after the <defs> (symbols are shared art, not per-frame DOM)
+const count = (svg: string) => (svg.slice(svg.lastIndexOf('</defs>')).match(/<(?:path|use|g)\b/g) ?? []).length
+const FIXED = 'measure-1'
+const elements = count(toSVG({ seed: FIXED }, { width: 800, height: 500 }))
+let maxElements = 0
+for (let i = 0; i < 20; i++) maxElements = Math.max(maxElements, count(toSVG({ seed: `measure-${i}` }, { width: 800, height: 500 })))
+
+const times: number[] = []
+for (let i = 0; i < 5; i++) plant({ seed: `warm-${i}` }, { width: 800, height: 500 }, library.meta)
+for (let i = 0; i < 50; i++) {
+  const t = performance.now()
+  plant({ seed: `time-${i}` }, { width: 800, height: 500 }, library.meta)
+  times.push(performance.now() - t)
+}
+times.sort((a, b) => a - b)
+const median = (times[24] + times[25]) / 2
+
+const rows: [string, string, string, boolean][] = [
+  ['planter + bloom JS (gz)', kb(jsGz), '<= 8 KB', jsGz <= 8 * 1024],
+  ['art library (gz)', kb(artGz), '<= 80 KB', artGz <= 80 * 1024],
+  ['DOM elements, 800x500 d.5', `${elements} (max of 20 seeds: ${maxElements})`, '<= 400', elements <= 400 && maxElements <= 400],
+  ['plant() median of 50', median.toFixed(2) + ' ms', '<= 10 ms', median <= 10],
+]
+const w = [Math.max(...rows.map((r) => r[0].length)), Math.max(...rows.map((r) => r[1].length)), 9]
+const line = (a: string, b: string, c: string, d: string) => `${a.padEnd(w[0])}  ${b.padEnd(w[1])}  ${c.padEnd(w[2])}  ${d}`
+console.log(line('what', 'measured', 'budget', ''))
+for (const [a, b, c, ok] of rows) console.log(line(a, b, c, ok ? 'ok' : 'FAIL'))
+
+if (rows.some((r) => !r[3])) {
+  console.log('\nJS files counted (gz):')
+  for (const s of sizes) console.log(`  ${s.f.padEnd(28)} ${kb(s.gz)}`)
+  console.log('art chunk(s):', [...artFiles].join(', ') || '(none found)', ' other files in dist:', readdirSync(dist).filter((f) => f.endsWith('.js')).join(', '))
+  process.exit(1)
+}

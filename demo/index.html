@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/bouquetier/favicon.svg" />
+  <title>Bouquetier</title>
+  <style>
+    :root { --bq-paper: #fbf6ee; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bq-paper); color: #3a2430; font: 16px/1.55 Georgia, 'Iowan Old Style', serif; }
+    header { max-width: 46rem; margin: 0 auto; padding: 3rem 1.5rem 1rem; text-align: center; }
+    h1 { font-weight: 400; font-size: 2.4rem; margin: 0 0 .4rem; }
+    header p { margin: 0; color: #6b5560; }
+    .controls { max-width: 60rem; margin: 1rem auto 0; padding: 0 1.5rem; display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; justify-content: center; font: 14px system-ui, sans-serif; }
+    .controls label { display: flex; align-items: center; gap: .4rem; }
+    .controls input[type=range] { width: 7rem; }
+    .controls output { min-width: 2.2em; font-variant-numeric: tabular-nums; color: #6b5560; }
+    button, select { font: inherit; padding: .25rem .6rem; border: 1px solid #c9b8bd; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
+    main { max-width: 64rem; margin: 0 auto; padding: 0 1.5rem 4rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 9rem 8rem; }
+    .card { position: relative; background: #fff; border: 1px solid #e6d9dc; border-radius: 4px; padding: 2.5rem 2rem; min-height: 14rem; margin-top: 7rem; }
+    .card h2 { margin: 0 0 .5rem; font-size: 1.2rem; font-weight: 400; }
+    .card p { margin: 0; color: #5a4650; }
+    main { padding-top: 3rem; }
+    footer { text-align: center; padding: 0 1.5rem 3rem; color: #8a7480; font: 14px system-ui, sans-serif; }
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bouquetier</h1>
+    <p>Watercolour wildflower frames that grow around any box. Nothing here is an image; every garden is planted at random and drawn from a few shared shapes.</p>
+  </header>
+  <form class="controls" id="controls" onsubmit="return false">
+    <label>density <input type="range" name="density" min="0" max="1" step="0.05" value="0.5" /><output></output></label>
+    <label>wildness <input type="range" name="wildness" min="0" max="1" step="0.05" value="0.4" /><output></output></label>
+    <label>reach <input type="range" name="reach" min="20" max="240" step="5" value="110" /><output></output></label>
+    <label>overlap <input type="range" name="overlap" min="0" max="60" step="1" value="20" /><output></output></label>
+    <label>sun
+      <select name="sun">
+        <option value="">none</option>
+        <option>top</option><option>top-right</option><option>right</option><option>bottom-right</option>
+        <option>bottom</option><option>bottom-left</option><option>left</option><option>top-left</option>
+      </select>
+    </label>
+    <label>palette
+      <select name="palette"><option>meadow</option><option>blush</option><option>dusk</option><option>sorbet</option></select>
+    </label>
+    <button type="button" id="regrow">regrow</button>
+  </form>
+  <main>
+    <section class="card" id="card-frame"><h2>Frame</h2><p>A garland all the way round, heavier at the corners, climbing the sides and over the top. The words inside are never covered.</p></section>
+    <section class="card" id="card-corners"><h2>Corners</h2><p>Two opposite corners get a knot of the largest blooms, with greenery fanning behind and tapering along both edges.</p></section>
+    <section class="card" id="card-edge"><h2>Edge</h2><p>One side only, meadow-style: a low hedge of flowers along the bottom, with a few tall stems standing up out of it.</p></section>
+    <section class="card" id="card-crescent"><h2>Crescent</h2><p>Two mirrored arcs on the left and right, like a wreath held open at the top and bottom.</p></section>
+  </main>
+  <footer>Move the sliders to update every card live. Reload for a different garden.</footer>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

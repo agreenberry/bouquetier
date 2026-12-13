@@ -29,3 +29,4 @@ dist-ssr
 .superpowers/brainstorm/.last-*
 test-results/
 playwright-report/
+dist-demo

@@ -1,22 +1,23 @@
-import { copyFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig } from 'vite'
 
-function githubPagesSpaFallback(): Plugin {
-  return {
-    name: 'github-pages-spa-fallback',
-    apply: 'build',
-    closeBundle() {
-      const dist = resolve('dist')
-      copyFileSync(resolve(dist, 'index.html'), resolve(dist, '404.html'))
-    },
-  }
-}
-
-// https://vite.dev/config/
+// Library build: ESM only, three entries, the art library as its own chunk (dynamic import in src/bloom.ts).
 export default defineConfig({
-  // GitHub Pages serves this repo at /bouquetier/
-  base: '/bouquetier/',
-  plugins: [react(), githubPagesSpaFallback()],
+  publicDir: false,
+  build: {
+    lib: {
+      entry: {
+        index: resolve(import.meta.dirname, 'src/index.ts'),
+        static: resolve(import.meta.dirname, 'src/static.ts'),
+        react: resolve(import.meta.dirname, 'src/react.tsx'),
+      },
+      formats: ['es'],
+    },
+    rollupOptions: {
+      external: ['react', 'react/jsx-runtime'],
+      output: { entryFileNames: '[name].js', chunkFileNames: '[name]-[hash].js' },
+    },
+    minify: true,
+    sourcemap: false,
+  },
 })
