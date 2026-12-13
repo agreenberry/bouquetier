@@ -1,0 +1,210 @@
+import type { BloomOptions, Library, Piece, Size } from './types'
+import { plant, type Garden } from './planter/plant'
+import { renderGarden } from './planter/render'
+import { outlineFor } from './planter/outline'
+import { GROW_CSS, STYLE_ID, TONE_CSS } from './style'
+
+export type BloomHandle = { regrow(): void; update(options: BloomOptions): void; destroy(): void }
+
+type Loader = () => Promise<{ library: Library }>
+let loader: Loader = () => import('./art/library')
+let loaded: Promise<Library | null> | undefined
+let counter = 0
+let warned = false
+
+const SPRITE_ID = 'bq-sprite'
+const SVG_NS = 'http://www.w3.org/2000/svg'
+
+/** Tests only: swap the art loader and forget any memoised library. */
+export function __setLibraryLoader(load: Loader): void {
+  loader = load
+  loaded = undefined
+  warned = false
+}
+
+function warn(e: unknown): void {
+  if (warned) return
+  warned = true
+  try { console.warn('[bouquetier]', e) } catch { /* nothing to do */ }
+}
+
+function loadLibrary(): Promise<Library | null> {
+  return (loaded ??= Promise.resolve().then(loader).then((m) => m.library).catch((e) => { warn(e); return null }))
+}
+
+/** Inject the shared CSS and the hidden sprite once per page (checked by id, so a second copy of the package is harmless). */
+function ensureShared(lib: Library): void {
+  if (!document.getElementById(STYLE_ID)) {
+    const st = document.createElement('style')
+    st.id = STYLE_ID
+    st.textContent = TONE_CSS + GROW_CSS
+    document.head.appendChild(st)
+  }
+  if (!document.getElementById(SPRITE_ID)) {
+    const sp = document.createElementNS(SVG_NS, 'svg')
+    sp.setAttribute('id', SPRITE_ID)
+    sp.setAttribute('width', '0')
+    sp.setAttribute('height', '0')
+    sp.setAttribute('style', 'position:absolute')
+    sp.setAttribute('aria-hidden', 'true')
+    sp.innerHTML = `<defs>${lib.symbols}</defs>`
+    document.body.appendChild(sp)
+  }
+}
+
+const sizeOf = (el: HTMLElement): Size => {
+  const r = el.getBoundingClientRect()
+  return { width: r.width, height: r.height }
+}
+
+/** Move each piece so it keeps its distance from the nearest corner (or its proportional place if there are none). */
+function replace(g: Garden, size: Size): Garden {
+  const o = g.options
+  const outline = outlineFor(o.shape, size)
+  const oc = g.outline.corners, nc = outline.corners
+  const oldLen = g.outline.length, newLen = outline.length
+  const pieces: Piece[] = g.pieces.map((p) => {
+    const s = p.anchor.s
+    let s2: number
+    if (oc.length && oc.length === nc.length) {
+      let bi = 0, bd = Infinity
+      oc.forEach((c, i) => {
+        const raw = Math.abs(s - c.s)
+        const d = Math.min(raw, oldLen - raw)
+        if (d < bd) { bd = d; bi = i }
+      })
+      // signed offset along the outline, wrapped to (-len/2, len/2]
+      let off = s - oc[bi].s
+      if (off > oldLen / 2) off -= oldLen
+      else if (off < -oldLen / 2) off += oldLen
+      // stay on the same edge: never past the neighbouring corner of the new outline
+      const gap = (a: number, b: number, len: number) => (((b - a) % len) + len) % len || len
+      if (off >= 0) off = Math.min(off, gap(nc[bi].s, nc[(bi + 1) % nc.length].s, newLen) * 0.98)
+      else off = Math.max(off, -gap(nc[(bi - 1 + nc.length) % nc.length].s, nc[bi].s, newLen) * 0.98)
+      s2 = nc[bi].s + off
+    } else {
+      s2 = s * (newLen / oldLen)
+    }
+    const a = g.outline.at(s), b = outline.at(s2)
+    return { ...p, x: p.x + b.x - a.x, y: p.y + b.y - a.y, anchor: { ...p.anchor, s: s2 } }
+  })
+  return { pieces, outline, options: o, size }
+}
+
+export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
+  const handle: BloomHandle = { regrow() {}, update() {}, destroy() {} }
+  try {
+    if (typeof document === 'undefined' || !el || el.nodeType !== 1) return handle
+
+    const id = 'bq' + ++counter
+    let opts: BloomOptions = { ...options }
+    let dead = false
+    let lib: Library | null = null
+    let svg: SVGSVGElement | null = null
+    let garden: Garden | null = null
+    let seen: Size = { width: -1, height: -1 }
+    let ro: ResizeObserver | undefined
+    let io: IntersectionObserver | undefined
+
+    const guard = (fn: () => void) => { try { fn() } catch (e) { warn(e) } }
+
+    const draw = (g: Garden, animate: boolean) => {
+      if (!svg || !lib) return
+      const { defs, body } = renderGarden(g, lib.meta, { id, animate })
+      svg.innerHTML = defs + body
+      svg.setAttribute('class', classes(animate, waiting()))
+      svg.setAttribute('viewBox', `0 0 ${g.size.width} ${g.size.height}`)
+    }
+    const classes = (animate: boolean, wait: boolean) => 'bq-frame' + (animate ? ' bq-grow' : '') + (wait ? ' bq-wait' : '')
+
+    const grow = (): boolean | 'visible' => opts.grow ?? true
+    const waiting = () => !!svg && svg.classList.contains('bq-wait')
+
+    const ensureSvg = () => {
+      if (svg) return
+      svg = document.createElementNS(SVG_NS, 'svg')
+      svg.setAttribute('class', classes(grow() !== false, false))
+      svg.setAttribute('aria-hidden', 'true')
+      svg.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none')
+      el.appendChild(svg)
+      const pos = getComputedStyle(el).position
+      if (pos === 'static' || pos === '') el.style.position = 'relative'
+      if (grow() === 'visible') {
+        if (typeof IntersectionObserver === 'undefined') return
+        svg.classList.add('bq-wait')
+        io = new IntersectionObserver((entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            svg?.classList.remove('bq-wait')
+            io?.disconnect()
+            io = undefined
+          }
+        }, { threshold: 0.1 })
+        io.observe(svg)
+      }
+    }
+
+    const mount = (animate: boolean) => {
+      if (!lib) return
+      const size = sizeOf(el)
+      seen = size
+      if (!(size.width > 0) || !(size.height > 0)) { garden = null; if (svg) svg.innerHTML = ''; return }
+      ensureSvg()
+      garden = plant(opts, size, lib.meta)
+      // keep the seed that was resolved so re-plants stay identical
+      opts = { ...opts, seed: garden.options.seed }
+      draw(garden, animate && grow() !== false)
+    }
+
+    const onResize = () => guard(() => {
+      if (dead || !lib) return
+      const size = sizeOf(el)
+      if (Math.abs(size.width - seen.width) < 0.5 && Math.abs(size.height - seen.height) < 0.5) return
+      if (!garden) { mount(true); return }
+      seen = size
+      if (!(size.width > 0) || !(size.height > 0)) return
+      const len = outlineFor(garden.options.shape, size).length
+      const planted = garden.outline.length
+      if (Math.abs(len - planted) / planted > 0.4) garden = plant(opts, size, lib.meta)
+      else garden = replace(garden, size)
+      draw(garden, false)
+    })
+
+    handle.regrow = () => guard(() => {
+      if (dead || !lib || !garden) return
+      draw(garden, true)
+    })
+    handle.update = (o) => guard(() => {
+      if (dead) return
+      opts = { ...opts, ...o }
+      if (!lib) return
+      const size = sizeOf(el)
+      seen = size
+      if (!(size.width > 0) || !(size.height > 0)) return
+      ensureSvg()
+      garden = plant(opts, size, lib.meta)
+      opts = { ...opts, seed: garden.options.seed }
+      draw(garden, false)
+    })
+    handle.destroy = () => {
+      dead = true
+      ro?.disconnect(); ro = undefined
+      io?.disconnect(); io = undefined
+      // position is deliberately not restored: the page may have adapted its layout to it since
+      svg?.remove(); svg = null; garden = null
+    }
+
+    loadLibrary().then((l) => {
+      if (dead || !l) return
+      guard(() => {
+        lib = l
+        ensureShared(l)
+        if (typeof ResizeObserver !== 'undefined') {
+          ro = new ResizeObserver(onResize)
+          ro.observe(el)
+        }
+        mount(true)
+      })
+    })
+  } catch (e) { warn(e) }
+  return handle
+}
