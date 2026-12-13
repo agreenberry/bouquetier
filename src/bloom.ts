@@ -102,6 +102,7 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
     let lib: Library | null = null
     let svg: SVGSVGElement | null = null
     let garden: Garden | null = null
+    let plantedLen = 0
     let seen: Size = { width: -1, height: -1 }
     let ro: ResizeObserver | undefined
     let io: IntersectionObserver | undefined
@@ -120,17 +121,11 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
     const grow = (): boolean | 'visible' => opts.grow ?? true
     const waiting = () => !!svg && svg.classList.contains('bq-wait')
 
-    const ensureSvg = () => {
-      if (svg) return
-      svg = document.createElementNS(SVG_NS, 'svg')
-      svg.setAttribute('class', classes(grow() !== false, false))
-      svg.setAttribute('aria-hidden', 'true')
-      svg.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none')
-      el.appendChild(svg)
-      const pos = getComputedStyle(el).position
-      if (pos === 'static' || pos === '') el.style.position = 'relative'
-      if (grow() === 'visible') {
-        if (typeof IntersectionObserver === 'undefined') return
+    /** Set up or tear down the visibility wait to match the current `grow` option. */
+    const syncGrow = () => {
+      if (!svg) return
+      io?.disconnect(); io = undefined
+      if (grow() === 'visible' && typeof IntersectionObserver !== 'undefined') {
         svg.classList.add('bq-wait')
         io = new IntersectionObserver((entries) => {
           if (entries.some((e) => e.isIntersecting)) {
@@ -140,18 +135,38 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
           }
         }, { threshold: 0.1 })
         io.observe(svg)
-      }
+      } else svg.classList.remove('bq-wait')
+    }
+
+    const clear = () => { garden = null; plantedLen = 0; if (svg) svg.innerHTML = '' }
+    const replant = (size: Size) => {
+      if (!lib) return
+      ensureShared(lib)
+      garden = plant(opts, size, lib.meta)
+      plantedLen = garden.outline.length
+      // keep the seed that was resolved so re-plants stay identical
+      opts = { ...opts, seed: garden.options.seed }
+    }
+
+    const ensureSvg = () => {
+      if (svg) return
+      svg = document.createElementNS(SVG_NS, 'svg')
+      svg.setAttribute('class', classes(grow() !== false, false))
+      svg.setAttribute('aria-hidden', 'true')
+      svg.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none')
+      el.appendChild(svg)
+      const pos = getComputedStyle(el).position
+      if (pos === 'static' || pos === '') el.style.position = 'relative'
+      syncGrow()
     }
 
     const mount = (animate: boolean) => {
       if (!lib) return
       const size = sizeOf(el)
       seen = size
-      if (!(size.width > 0) || !(size.height > 0)) { garden = null; if (svg) svg.innerHTML = ''; return }
+      if (!(size.width > 0) || !(size.height > 0)) { clear(); return }
       ensureSvg()
-      garden = plant(opts, size, lib.meta)
-      // keep the seed that was resolved so re-plants stay identical
-      opts = { ...opts, seed: garden.options.seed }
+      replant(size)
       draw(garden, animate && grow() !== false)
     }
 
@@ -161,29 +176,32 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
       if (Math.abs(size.width - seen.width) < 0.5 && Math.abs(size.height - seen.height) < 0.5) return
       if (!garden) { mount(true); return }
       seen = size
-      if (!(size.width > 0) || !(size.height > 0)) return
+      if (!(size.width > 0) || !(size.height > 0)) { clear(); return }
+      ensureShared(lib)
       const len = outlineFor(garden.options.shape, size).length
-      const planted = garden.outline.length
-      if (Math.abs(len - planted) / planted > 0.4) garden = plant(opts, size, lib.meta)
+      if (Math.abs(len - plantedLen) / plantedLen > 0.4) replant(size)
       else garden = replace(garden, size)
-      draw(garden, false)
+      draw(garden!, false)
     })
 
     handle.regrow = () => guard(() => {
       if (dead || !lib || !garden) return
+      ensureShared(lib)
       draw(garden, true)
     })
     handle.update = (o) => guard(() => {
       if (dead) return
-      opts = { ...opts, ...o }
+      const before = grow()
+      for (const [k, v] of Object.entries(o ?? {})) if (v !== undefined) (opts as Record<string, unknown>)[k] = v
+      opts = { ...opts }
       if (!lib) return
+      if (grow() !== before) syncGrow()
       const size = sizeOf(el)
       seen = size
-      if (!(size.width > 0) || !(size.height > 0)) return
+      if (!(size.width > 0) || !(size.height > 0)) { clear(); return }
       ensureSvg()
-      garden = plant(opts, size, lib.meta)
-      opts = { ...opts, seed: garden.options.seed }
-      draw(garden, false)
+      replant(size)
+      if (garden) draw(garden, false)
     })
     handle.destroy = () => {
       dead = true

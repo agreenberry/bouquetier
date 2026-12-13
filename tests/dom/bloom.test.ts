@@ -137,3 +137,43 @@ test('non-element and missing observers do not throw', async () => {
   expect(el.querySelectorAll('use').length).toBeGreaterThan(0)
   expect(el.querySelector('svg')!.getAttribute('class')).not.toContain('bq-wait')
 })
+
+test('gradual resize past 40% of the planted length re-plants', async () => {
+  const el = box(400, 250); bloom(el, { seed: 'gr' }); await flush()
+  for (const w of [440, 480, 520, 560, 570]) resize(el, w, 250 * (w / 400))
+  const other = box(570, 356.25); bloom(other, { seed: 'gr' }); await flush()
+  expect(transforms(el)).toEqual(transforms(other))
+})
+
+test('size to 0 clears; coming back re-mounts with the same seed', async () => {
+  const el = box(800, 500); bloom(el, { seed: 'z0' }); await flush()
+  const t0 = transforms(el)
+  resize(el, 0, 0); expect(el.querySelector('use')).toBeNull()
+  resize(el, 800, 500); expect(transforms(el)).toEqual(t0)
+})
+
+test('update at zero size then resize uses the new options', async () => {
+  const el = box(800, 500); const h = bloom(el, { seed: 'uz' }); await flush()
+  resize(el, 0, 0); h.update({ density: 0 }); resize(el, 800, 500)
+  expect(el.querySelectorAll('use')).toHaveLength(plant({ seed: 'uz', density: 0 }, { width: 800, height: 500 }, META).pieces.length)
+})
+
+test("update to grow 'visible' adds bq-wait and an observer; back to true removes it", async () => {
+  const el = box(800, 500); const h = bloom(el, { seed: 'gv', grow: true }); await flush()
+  h.update({ grow: 'visible' })
+  expect(el.querySelector('svg')!.getAttribute('class')).toContain('bq-wait'); expect(ios).toHaveLength(1)
+  h.update({ grow: true })
+  expect(el.querySelector('svg')!.getAttribute('class')).not.toContain('bq-wait'); expect(ios[0].disconnected).toBe(true)
+})
+
+test('update({ seed: undefined }) keeps the seed', async () => {
+  const el = box(800, 500); const h = bloom(el, { seed: 'keep' }); await flush()
+  const t0 = transforms(el); h.update({ seed: undefined }); expect(transforms(el)).toEqual(t0)
+})
+
+test('sprite and style removed by the page come back on update', async () => {
+  const el = box(800, 500); const h = bloom(el, { seed: 'sp' }); await flush()
+  document.getElementById('bq-sprite')!.remove(); document.getElementById('bq-style')!.remove()
+  h.update({ density: 1 })
+  expect(document.querySelectorAll('#bq-sprite')).toHaveLength(1); expect(document.querySelectorAll('#bq-style')).toHaveLength(1)
+})
