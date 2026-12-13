@@ -27,7 +27,7 @@ export type PetalOpts = {
 }
 
 export function petal(rng: Rng, len: number, wid: number, o: PetalOpts = {}): string {
-  const { belly = 1, wobble = 0.08, bend = 0, asym = 0, tip = 'round', n = 9, wedge = false } = o
+  const { belly = 1, wobble = 0.08, bend = 0, asym = 0, tip = 'round', n = 6, wedge = false } = o
   const right: Pt[] = [], left: Pt[] = []
   for (let i = 1; i < n; i++) {
     const t = i / n, tt = Math.pow(t, belly)
