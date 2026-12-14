@@ -4,6 +4,9 @@
   "version": "0.2.0",
   "type": "module",
   "description": "Watercolour wildflower frames that grow around any box.",
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

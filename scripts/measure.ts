@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { transformSync } from 'esbuild'
@@ -10,10 +10,8 @@ import { toSVG } from '../src/static.ts'
 const root = resolve(import.meta.dirname, '..')
 const dist = resolve(root, 'dist')
 
-if (!existsSync(resolve(dist, 'index.js'))) {
-  console.log('dist/ missing: building...')
-  execSync('npm run build', { cwd: root, stdio: 'inherit' })
-}
+// always build first: measuring a stale dist/ would report the wrong numbers
+execSync('npm run build', { cwd: root, stdio: 'inherit' })
 
 const gz = (s: string | Buffer) => gzipSync(s, { level: 9 }).length
 const read = (f: string) => readFileSync(resolve(dist, f), 'utf8')

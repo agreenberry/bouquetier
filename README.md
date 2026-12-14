@@ -12,12 +12,14 @@ Live demo: <https://agreenberry.github.io/bouquetier/>
 
 ## Install
 
-bouquetier v2 is not on npm yet. Build it locally and depend on the folder:
+bouquetier v2 is not on npm yet. Build it locally, pack it, and install the tarball:
 
 ```sh
-cd bouquetier && npm install && npm run build
-cd ../your-project && npm install ../bouquetier   # or "bouquetier": "file:../bouquetier"
+cd bouquetier && npm install && npm run build && npm pack   # writes bouquetier-0.2.0.tgz (dist/ only)
+cd ../your-project && npm install ../bouquetier/bouquetier-0.2.0.tgz
 ```
+
+Don't install the folder itself (`npm install ../bouquetier` or `"file:../bouquetier"`): npm links it, so your bundler resolves `react` from `bouquetier/node_modules` and the page gets two Reacts ("Invalid hook call" from `<Bloom>`). If you do link it on purpose, tell the bundler to use one copy, for example `resolve: { dedupe: ['react'] }` in Vite.
 
 ESM only. `react` (19) is an optional peer dependency, needed only for `bouquetier/react`.
 
@@ -38,7 +40,7 @@ handle.update({ density: 0.8 })  // change options; replants with the same seed
 handle.destroy()                 // remove the frame and stop observing
 ```
 
-The frame is one absolutely positioned `<svg>` inside the element (`aria-hidden`, `pointer-events: none`). If the element's computed `position` is `static`, bouquetier sets it to `relative`. The art library is loaded with a dynamic `import()` after the page, so it never blocks first paint.
+The frame is one absolutely positioned `<svg>` inside the element (`aria-hidden`, `pointer-events: none`) that fills its padding box. It is sized by `clientWidth`/`clientHeight`, so transforms (a `scale(0)` entrance, say) don't change it; the element must be a box (block, inline-block, flex item...), as a plain inline element has no padding-box size. If the element's computed `position` is `static`, bouquetier sets it to `relative`. The art library is loaded with a dynamic `import()` after the page, so it never blocks first paint.
 
 `update()` ignores options set to `undefined`; to clear `sun`, destroy the handle and call `bloom()` again.
 
@@ -57,18 +59,19 @@ bloom(el, {
   density: 0.5,             // 0-1: how many plants and how tightly packed
   wildness: 0.4,            // 0-1: how loosely plants follow the outline; at 1, longer wisps reach out (always from inside a bunch)
   overlap: 20,              // px the flowers may spill inward over the box's edge; the content inside that stays clear
-  reach: 110,               // px: the farthest any tip may grow out from the box (wildness decides how uneven things are within it)
+  reach: 110,               // px: the farthest any plant, its head included, may grow out from the box; along an edge up to 1.25x (wildness decides how uneven things are within it)
   sun: undefined,           // optional: a direction ('top-right', ...) or a point { x, y } in fractions of the box; turns the bloom faces toward it, loosely
   size: 1,                  // overall plant scale
   seed: 'meadow-417',       // omit for a new garden each load
-  grow: true,               // animate in; also false, or 'visible' to wait until scrolled into view
+  grow: 'visible',          // animate in once scrolled into view; true to animate at once, false not at all
 })
 // -> { regrow(), update(options), destroy() }
 ```
 
 - Leaving out `flowers` gives a random wildflower mix with greenery and filler.
 - Listing only flowers still adds suitable greenery and filler, unless the list includes greenery or filler, in which case the list is taken as complete.
-- Palettes: `meadow`, `blush`, `dusk`, `sorbet` (exported as `PALETTES`), or your own array of colours.
+- Palettes: `meadow`, `blush`, `dusk`, `sorbet` (exported as `PALETTES`), or your own array of colour strings (an unknown name, an empty array or non-string entries fall back to `meadow`, with a console warning).
+- Each problem with the options (unknown palette or flowers, an unsupported `shape` path, which falls back to `rect`) is warned about once per `bloom()` call, not on every re-fit.
 - Flowers: cosmos, rose, peony, anemone, daisy, sweet pea, tulip, hyacinth, snapdragon; greenery: fern, eucalyptus, olive, sprig, grass, tendril; filler: baby's breath, queen anne's lace, larkspur, buds.
 - Defaults: `layout: 'frame'`, `shape: 'rect'`, `palette: 'meadow'`, `density: 0.5`, `wildness: 0.4`, `overlap: 20`, `reach: 110`, no `sun`, `grow: 'visible'`.
 
@@ -136,20 +139,26 @@ Flowers take their colour from the palette (or per-flower `color`), and five ton
 
 ## Reduced motion
 
-Growth is CSS only (stem dash-drawing and a scale-up from each plant's attach point, delayed by distance along the outline so the garden climbs). Under `prefers-reduced-motion: reduce` all of it is switched off and the frame simply appears. Use `grow: false` to skip the animation everywhere, or `grow: 'visible'` (the default) to wait until the element is scrolled into view.
+Growth is CSS only (stem dash-drawing and a scale-up from each plant's attach point, delayed by distance along the outline so the garden climbs). Under `prefers-reduced-motion: reduce` all of it is switched off and the frame simply appears. Use `grow: false` to skip the animation everywhere, or `grow: 'visible'` (the default) to wait until the element is scrolled into view. A resize or `update()` while the frame is still waiting, or still growing in, keeps the growth going; after that it re-fits without animating.
+
+## Limits
+
+- **`overflow: hidden` clips the garland.** The flowers grow outside the element, so the element and its ancestors up to the page need visible overflow where the frame spills out (or enough padding on the clipping ancestor).
+- **No Shadow DOM.** The shared sprite and stylesheet are added to `document`, so a frame inside a shadow root can't reach its symbols.
+- **Several inlined `toSVG` outputs on one page repeat symbol ids.** Each string carries the symbols it uses, so two inlined on the same page define the same ids twice. The content is identical, so this is harmless in practice, but an HTML validator will flag it.
 
 ## Budgets
 
-Measured with `npm run measure` (it builds first if `dist/` is missing, and exits 1 if a budget is exceeded):
+Measured with `npm run measure` (it always builds first, and exits 1 if a budget is exceeded):
 
 | What | Budget | Measured |
 |---|---|---|
-| Planter + `bloom` JS, minified and gzipped | 12.5 KB (original target 8 KB) | 12.16 KB |
+| Planter + `bloom` JS, minified and gzipped | 12.5 KB (original target 8 KB) | 12.71 KB (over: `npm run measure` fails) |
 | Art library, minified and gzipped, loaded after the page | 80 KB | 75.29 KB |
 | One frame, 800x500 box, density 0.5: DOM elements | 400 | 388 (max 395 over 20 seeds) |
-| `plant()` time, median of 50 runs | 10 ms | 0.5 ms |
+| `plant()` time, median of 50 runs | 10 ms | 0.51 ms |
 
-The original target for the planter and `bloom` JS was 8 KB gzipped. The measured size is 12.16 KB minified and gzipped, and 8 KB is not reachable without removing features, so the enforced budget is 12.5 KB. Getting back toward 8 KB is open work. The largest pieces are the garland planter, the outline walker and `bloom()` itself. The element count includes the frame `<svg>`, its `<clipPath>` and every path, use and group.
+The original target for the planter and `bloom` JS was 8 KB gzipped. 8 KB is not reachable without removing features, so the enforced budget is 12.5 KB. The measured size was 12.16 KB; the last round of fixes (reach measured from the real art, growth that survives resizes, option validation, warnings once per frame) brought it to 12.71 KB, so the JS is currently 0.21 KB over its budget. Getting back under it, and toward 8 KB, is open work. The largest pieces are the garland planter, the outline walker and `bloom()` itself. The element count includes the frame `<svg>`, its `<clipPath>` and every path, use and group.
 
 ## Development
 

@@ -24,8 +24,10 @@ function showValues() {
 }
 showValues()
 
+// a fresh garden on every load; the seeds stay fixed for this page so the sliders re-plant the same gardens
+const run = Math.random().toString(36).slice(2, 8)
 const make = (): BloomHandle[] => cards.map(([id, layout], i) =>
-  bloom(document.getElementById(id)!, { ...layout, ...dials(), seed: `demo-${i + 1}`, grow: 'visible' }),
+  bloom(document.getElementById(id)!, { ...layout, ...dials(), seed: `demo-${run}-${i + 1}`, grow: 'visible' }),
 )
 let handles = make()
 
