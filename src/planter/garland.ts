@@ -239,8 +239,8 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
   // the arms: a garland walks the outline from the knot and thins toward its end
   const avail = new Set<string>([...o.mix.greens, ...o.mix.fillers.map((f) => f.kind), ...o.mix.blooms.map((b) => b.kind)])
   const tails = TAILS.filter((k) => avail.has(k) && roleOf(k) !== 'bloom')
-  // arm bed slots the greenery dial skips: a tuck fills each instead, once tuck() exists
-  const gaps: { sp: Spot; n: number; sz: number; delay: number }[] = []
+  // arm bed slots the greenery dial skips: once tuck() exists, a band of tucks spans each slot's bed width instead
+  const gaps: { sOf: (s: number) => number; from: number; to: number; delay: number }[] = []
   for (const arm of spec.arms) {
     if (!(arm.length > 0)) continue
     const sOf = (s: number) => spec.corner + arm.dir * s
@@ -276,7 +276,11 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     for (let b = 6, step = rng.range(40, 52) * o.size; b < arm.length + 20; b += step, step = rng.range(40, 52) * o.size) {
       const lateral = rng.range(-o.overlap * .6, 6), u = b / arm.length
       const pt = at(b), delta = turnTo(pt.normal, pt.ad)
-      if (tuckMix.length && !keepGreen()) { gaps.push({ sp: { s: sOf(b), lateral }, n: pt.normal, sz: rng.range(.5, .7), delay: spec.t0 + u * 1.5 + rng.range(.1, .3) }); continue }
+      if (tuckMix.length && !keepGreen()) {
+        const w = Math.max((2.8 - .5 * Math.min(1, u)) * o.size * (extra('bed')?.box[2] ?? 0), step * 1.15) // the bed's width
+        gaps.push({ sOf, from: b - w / 2, to: b + w / 2, delay: spec.t0 + u * 1.5 + rng.range(.1, .3) })
+        continue
+      }
       bed({ s: sOf(b), lateral }, pt.normal + delta * rng.range(.1, .6) + rng.range(-30, 30), [pt.normal], 2.8 - .5 * Math.min(1, u), spec.t0 + u * 1.5 + rng.range(.1, .3), step * 1.15)
     }
     // the garland trails off along the edge (or hangs, under a bottom edge)
@@ -292,20 +296,33 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
   const heads: [number, number][] = []
   for (const p of pieces) if (p.role === 'bloom') heads.push([p.x + Math.cos(p.dir * D) * p.len, p.y + Math.sin(p.dir * D) * p.len])
   const clear = (x: number, y: number, r: number) => heads.every(([hx, hy]) => Math.hypot(hx - x, hy - y) > r)
-  const tuck = (sp: Spot, gn: number, normals: number[], sz: number, delay: number) => {
-    if (!tuckMix.length) return
+  /** Returns the head's drawn width (its box's shorter side × scale), 0 if nothing was placed. */
+  const tuck = (sp: Spot, gn: number, normals: number[], sz: number, delay: number): number => {
+    if (!tuckMix.length) return 0
     const b = weighted(tuckMix), color = colorFor(b.kind, b.color), z = 3.2 + rng.r() * .5
     const dir = clampOut(habit(rng, 'bloom', b.kind, gn, normals), normals, 0)
     const art = variant(b.kind, rng.chance(.65) ? 'top' : 'three')
-    if (!art) return
+    if (!art) return 0
     const { x, y, anchor } = placed(sp)
     const rot = art.view === 'top' ? rng.range(-40, 40) : dir + 90
     const p: Piece = { art: art.id, role: 'bloom', kind: b.kind, x, y, dir, normals: normals.slice(), len: 0, rot, scale: sz * o.size, mirror: false, z, delay, group: 'tuck', anchor }
     if (color !== undefined) p.color = color
     pieces.push(p)
     heads.push([x, y])
+    return Math.min(art.box[2], art.box[3]) * p.scale
   }
-  for (const t of gaps) tuck(t.sp, t.n, [t.n], t.sz, t.delay) // filling the gap is the point: no clear()
+  // filling the gap is the point, so no clear(): heads spaced at .7 of their width, staggered across the bed's
+  // lateral range; one band per arm, so neighbouring slots (whose beds overlapped) don't double up
+  let band: unknown, reached = -Infinity
+  for (const g of gaps) {
+    if (g.sOf !== band) { band = g.sOf; reached = -Infinity }
+    let b = Math.max(g.from, reached)
+    while (b < g.to) {
+      const sp = { s: g.sOf(b), lateral: rng.range(-o.overlap * .6, 6) }, n = outline.at(sp.s).normal
+      b += .7 * (tuck(sp, n, [n], rng.range(.6, .8), g.delay) || 30 * o.size)
+    }
+    reached = b
+  }
   for (let k = 0; k < 2 + Math.round(2 * o.density); k++) {
     const [cx, cy] = inward(rng.range(-o.overlap * .4, 18)), a = rng.range(0, Math.PI * 2), r = rng.range(14, 34)
     const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r

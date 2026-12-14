@@ -116,6 +116,24 @@ test('greenery 0 with only greenery listed still fills the gaps with the bed', (
   const p = plantOne('a', { greenery: 0, flowers: ['fern'] })
   expect(p.filter(q => q.role === 'bed').length).toBeGreaterThan(3)
 })
+/** Share of arm stem bases outside every bed and tuck, each taken as its box's inscribed circle where it is drawn. */
+function bareShare(pieces: Piece[], meta: ArtMeta[]) {
+  const byId = new Map(meta.map(m => [m.id, m]))
+  const discs = pieces.filter(p => p.role === 'bed' || p.group === 'tuck').map(p => {
+    const [bx, by, bw, bh] = byId.get(p.art)!.box, r = p.rot * D, c = Math.cos(r), s = Math.sin(r)
+    // a tuck is drawn centred on its point; a bed hangs its box off its point, turned by rot
+    const [u, v] = p.group === 'tuck' ? [0, 0] : [(bx + bw / 2) * p.scale, (by + bh / 2) * p.scale]
+    return [p.x + u * c - v * s, p.y + u * s + v * c, Math.min(bw, bh) / 2 * p.scale]
+  })
+  const bases = pieces.filter(p => p.group === 'arm' && p.len > 0)
+  return bases.filter(p => !discs.some(([x, y, r]) => Math.hypot(p.x - x, p.y - y) <= r)).length / bases.length
+}
+test('greenery 0 leaves no more bare arm stem bases than the default (real library)', () => {
+  for (const seed of ['a', 'b', 'c']) {
+    const share = (greenery: number) => bareShare(garland(rngFrom(seed), spec, outline, resolveOptions({ seed, greenery }, library.meta), library.meta), library.meta)
+    expect(share(0)).toBeLessThanOrEqual(share(.5) + .03)
+  }
+})
 test('bigger knots hold more blooms', () => {
   const o = resolveOptions({ seed: 'k' }, META)
   const knots = (knot: number) => garland(rngFrom('k'), { ...spec, knot }, outline, o, META).filter(p => p.group === 'knot' && p.role === 'bloom').length
