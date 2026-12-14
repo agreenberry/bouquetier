@@ -134,6 +134,20 @@ test('greenery 0 leaves no more bare arm stem bases than the default (real libra
     expect(share(0)).toBeLessThanOrEqual(share(.5) + .03)
   }
 })
+test('greenery 0: the band of tucks tapers toward each arm end and stops near it (real library)', () => {
+  const L = outline.length
+  for (const seed of 'abcdefghij') {
+    const pieces = garland(rngFrom(seed), spec, outline, resolveOptions({ seed, greenery: 0 }, library.meta), library.meta)
+    for (const p of pieces.filter(q => q.group === 'tuck')) {
+      // the arm it lies on: the one it is nearest the corner along
+      let d = Infinity, arm = spec.arms[0]
+      for (const a of spec.arms) { const da = (((a.dir * (p.anchor.s - spec.corner)) % L) + L) % L; if (da < d) { d = da; arm = a } }
+      expect(d).toBeLessThanOrEqual(arm.length + 10)
+      // past 85% of the arm no tuck is bigger than the arm-tuck curve allows at .85
+      if (d >= .85 * arm.length) expect(p.scale).toBeLessThanOrEqual(.8 * (1 - .35 * .85) + 1e-9)
+    }
+  }
+})
 test('bigger knots hold more blooms', () => {
   const o = resolveOptions({ seed: 'k' }, META)
   const knots = (knot: number) => garland(rngFrom('k'), { ...spec, knot }, outline, o, META).filter(p => p.group === 'knot' && p.role === 'bloom').length

@@ -202,12 +202,14 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     return p
   }
 
+  /** A bed's scale: `sz` at the size dial, widened so the drawn bed spans at least `cover` px. */
+  const bedScale = (m: ArtMeta, sz: number, cover: number) => Math.max(sz * o.size, cover / Math.max(1, m.box[2]))
   const bed = (sp: Spot, dir: number, normals: number[], sz: number, delay: number, cover = 0) => {
     const m = extra('bed')
     if (!m) return
     const { x, y, anchor } = placed(sp)
     pieces.push({
-      art: m.id, role: 'bed', kind: 'bed', x, y, dir, normals: normals.slice(), len: 0, rot: dir + 90, scale: Math.max(sz * o.size, cover / Math.max(1, m.box[2])), mirror: false,
+      art: m.id, role: 'bed', kind: 'bed', x, y, dir, normals: normals.slice(), len: 0, rot: dir + 90, scale: bedScale(m, sz, cover), mirror: false,
       z: 1, delay, group: 'bed', anchor,
     })
   }
@@ -239,9 +241,12 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
   // the arms: a garland walks the outline from the knot and thins toward its end
   const avail = new Set<string>([...o.mix.greens, ...o.mix.fillers.map((f) => f.kind), ...o.mix.blooms.map((b) => b.kind)])
   const tails = TAILS.filter((k) => avail.has(k) && roleOf(k) !== 'bloom')
-  // arm bed slots the greenery dial skips: once tuck() exists, a band of tucks spans each slot's bed width instead
-  const gaps: { sOf: (s: number) => number; from: number; to: number; delay: number }[] = []
-  for (const arm of spec.arms) {
+  // arm bed slots the greenery dial skips: once tuck() exists, a band of tucks spans each slot's bed width instead.
+  // The slot is measured with the widest bed art, so skipping a bed spends no draw on picking one.
+  const gaps: { arm: number; from: number; to: number; delay: number }[] = []
+  const wideBed = ix.byKind.get('bed')?.reduce((a, m) => (m.box[2] > a.box[2] ? m : a))
+  const armBedSz = (u: number) => 2.8 - .5 * Math.min(1, u)
+  for (const [ai, arm] of spec.arms.entries()) {
     if (!(arm.length > 0)) continue
     const sOf = (s: number) => spec.corner + arm.dir * s
     const at = (s: number) => {
@@ -277,11 +282,12 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
       const lateral = rng.range(-o.overlap * .6, 6), u = b / arm.length
       const pt = at(b), delta = turnTo(pt.normal, pt.ad)
       if (tuckMix.length && !keepGreen()) {
-        const w = Math.max((2.8 - .5 * Math.min(1, u)) * o.size * (extra('bed')?.box[2] ?? 0), step * 1.15) // the bed's width
-        gaps.push({ sOf, from: b - w / 2, to: b + w / 2, delay: spec.t0 + u * 1.5 + rng.range(.1, .3) })
+        const w = wideBed ? bedScale(wideBed, armBedSz(u), step * 1.15) * wideBed.box[2] : step * 1.15 // the bed's width
+        // the band stops 10 px past the arm: its heads, drawn centred on their point, reach about as far as the last beds
+        gaps.push({ arm: ai, from: b - w / 2, to: Math.min(b + w / 2, arm.length + 10), delay: spec.t0 + u * 1.5 + rng.range(.1, .3) })
         continue
       }
-      bed({ s: sOf(b), lateral }, pt.normal + delta * rng.range(.1, .6) + rng.range(-30, 30), [pt.normal], 2.8 - .5 * Math.min(1, u), spec.t0 + u * 1.5 + rng.range(.1, .3), step * 1.15)
+      bed({ s: sOf(b), lateral }, pt.normal + delta * rng.range(.1, .6) + rng.range(-30, 30), [pt.normal], armBedSz(u), spec.t0 + u * 1.5 + rng.range(.1, .3), step * 1.15)
     }
     // the garland trails off along the edge (or hangs, under a bottom edge)
     for (let k = 0; k < 2 && tails.length; k++) {
@@ -312,14 +318,19 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     return Math.min(art.box[2], art.box[3]) * p.scale
   }
   // filling the gap is the point, so no clear(): heads spaced at .7 of their width, staggered across the bed's
-  // lateral range; one band per arm, so neighbouring slots (whose beds overlapped) don't double up
-  let band: unknown, reached = -Infinity
+  // lateral range; one band per arm, so neighbouring slots (whose beds overlapped) don't double up.
+  // Toward the arm's end the band tapers like the arm's own tucks: smaller heads in a narrower band. The arm's
+  // stem bases don't narrow, so the heads close up a little (spacing × √taper) to keep them covered.
+  let band = -1, reached = -Infinity
+  const lo = -o.overlap * .6, mid = (lo + 6) / 2
   for (const g of gaps) {
-    if (g.sOf !== band) { band = g.sOf; reached = -Infinity }
+    if (g.arm !== band) { band = g.arm; reached = -Infinity }
+    const { dir, length } = spec.arms[g.arm]
     let b = Math.max(g.from, reached)
     while (b < g.to) {
-      const sp = { s: g.sOf(b), lateral: rng.range(-o.overlap * .6, 6) }, n = outline.at(sp.s).normal
-      b += .7 * (tuck(sp, n, [n], rng.range(.6, .8), g.delay) || 30 * o.size)
+      const taper = 1 - .35 * clamp(b / length, 0, 1)
+      const sp = { s: spec.corner + dir * b, lateral: mid + (rng.range(lo, 6) - mid) * taper }, n = outline.at(sp.s).normal
+      b += .7 * Math.sqrt(taper) * (tuck(sp, n, [n], rng.range(.6, .8) * taper, g.delay) || 30 * o.size)
     }
     reached = b
   }
