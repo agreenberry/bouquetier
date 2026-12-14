@@ -247,6 +247,20 @@ test('an unsupported shape path warns once, however often it re-fits', async () 
   expect(el.querySelectorAll('use').length).toBeGreaterThan(0)
 })
 
+test('bloom() loads the custom-shape parser itself, with the art', async () => {
+  // fresh modules, so the parser the test setup registered is not there
+  vi.resetModules()
+  const outline = await import('../../src/planter/outline')
+  const fresh = await import('../../src/bloom')
+  fresh.__setLibraryLoader(async () => lib)
+  const tri = 'M0 0 L100 0 L50 80 Z', size = { width: 800, height: 500 }
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  expect(outline.outlineFor(tri, size).d).toMatch(/^M0 0H/) // a rect until the parser arrives
+  fresh.bloom(box(800, 500), { seed: 'tri', shape: tri }); await flush()
+  expect(outline.outlineFor(tri, size).d).not.toMatch(/^M0 0H/)
+  expect(outline.outlineFor(tri, size).d).toMatch(/L/)
+})
+
 test('a failed art import is retried by the next bloom()', async () => {
   let fail = true
   __setLibraryLoader(async () => { if (fail) throw new Error('offline'); return lib })

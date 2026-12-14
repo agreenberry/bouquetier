@@ -1,7 +1,7 @@
 import type { BloomOptions, Library, Piece, Size } from './types'
 import { plant, type Garden } from './planter/plant'
 import { renderGarden } from './planter/render'
-import { outlineFor } from './planter/outline'
+import { outlineFor, setCustom } from './planter/outline'
 import { GROW_CSS, STYLE_ID, TONE_CSS } from './style'
 
 export type BloomHandle = { regrow(): void; update(options: BloomOptions): void; destroy(): void }
@@ -32,7 +32,10 @@ function warn(e: unknown): void {
 
 function loadLibrary(): Promise<Library | null> {
   // a failed import is forgotten, so the next bloom() tries again
-  return (loaded ??= Promise.resolve().then(loader).then((m) => m.library).catch((e) => { warn(e); loaded = undefined; return null }))
+  // the custom-shape parser rides along with the art: neither is needed until the first frame is planted
+  return (loaded ??= Promise.all([Promise.resolve().then(loader), import('./planter/path')])
+    .then(([m, p]) => { setCustom(p.custom); return m.library })
+    .catch((e) => { warn(e); loaded = undefined; return null }))
 }
 
 /** Inject the shared CSS and the hidden sprite once per page (checked by id, so a second copy of the package is harmless). */

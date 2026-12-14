@@ -33,6 +33,8 @@ while (queue.length) {
 const artFiles = new Set<string>()
 for (const f of jsFiles) for (const d of dynamicImports(read(f))) artFiles.add(d)
 for (const a of artFiles) jsFiles.delete(a)
+// and whatever only the lazy chunks import (a bundler runtime helper, say) loads with them
+for (const q = [...artFiles]; q.length;) for (const d of staticImports(read(q.pop()!))) if (!jsFiles.has(d) && !artFiles.has(d)) { artFiles.add(d); q.push(d) }
 
 const sizes = [...jsFiles].map((f) => ({ f, gz: gz(minified(f)) })).sort((a, b) => b.gz - a.gz)
 const jsGz = sizes.reduce((n, s) => n + s.gz, 0)
@@ -71,6 +73,6 @@ for (const [a, b, c, ok] of rows) console.log(line(a, b, c, ok ? 'ok' : 'FAIL'))
 if (rows.some((r) => !r[3])) {
   console.log('\nJS files counted (gz):')
   for (const s of sizes) console.log(`  ${s.f.padEnd(28)} ${kb(s.gz)}`)
-  console.log('art chunk(s):', [...artFiles].join(', ') || '(none found)', ' other files in dist:', readdirSync(dist).filter((f) => f.endsWith('.js')).join(', '))
+  console.log('lazy chunk(s):', [...artFiles].join(', ') || '(none found)', ' other files in dist:', readdirSync(dist).filter((f) => f.endsWith('.js')).join(', '))
   process.exit(1)
 }

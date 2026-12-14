@@ -154,14 +154,14 @@ Measured with `npm run measure` (it always builds first, and exits 1 if a budget
 
 | What | Budget | Measured |
 |---|---|---|
-| Planter + `bloom` JS, minified and gzipped | 12.5 KB (original target 8 KB) | 13.48 KB (over: `npm run measure` fails) |
-| Art library, minified and gzipped, loaded after the page | 80 KB | 75.29 KB |
+| Planter + `bloom` JS, minified and gzipped | 12.5 KB (original target 8 KB) | 12.44 KB |
+| Art library and the custom-shape parser, minified and gzipped, loaded after the page | 80 KB | 76.70 KB |
 | One frame, 800x500 box, density 0.5: DOM elements | 400 | 388 (max 395 over 20 seeds) |
 | The same at `greenery: 1`: DOM elements, max over 20 seeds | 440 | 434 |
 | The same at `greenery: 0`: DOM elements, max over 20 seeds | the default's max | 328 (default max 395) |
 | `plant()` time, median of 50 runs | 10 ms | 0.47 ms |
 
-The original target for the planter and `bloom` JS was 8 KB gzipped. 8 KB is not reachable without removing features, so the enforced budget is 12.5 KB. The measured size was 12.16 KB; the last round of fixes (reach measured from the real art, growth that survives resizes, option validation, warnings once per frame) brought it to 12.71 KB, and the greens and greenery options to 13.48 KB, so the JS is currently 0.98 KB over its budget. Getting back under it, and toward 8 KB, is open work. The largest pieces are the garland planter, the outline walker and `bloom()` itself. The element count includes the frame `<svg>`, its `<clipPath>` and every path, use and group.
+The original target for the planter and `bloom` JS was 8 KB gzipped. 8 KB is not reachable without removing features, so the enforced budget is 12.5 KB. The measured size was 12.16 KB; the last round of fixes (reach measured from the real art, growth that survives resizes, option validation, warnings once per frame) brought it to 12.71 KB, and the greens and greenery options to 13.48 KB. Moving the custom-shape parser out of the main script, to load with the art, brought it back to 12.44 KB. Getting toward 8 KB is open work. The largest pieces are the garland planter, the outline walker and `bloom()` itself. The element count includes the frame `<svg>`, its `<clipPath>` and every path, use and group.
 
 ## Development
 

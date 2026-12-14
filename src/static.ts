@@ -3,7 +3,11 @@ import { library } from './art/library'
 import { freshSeed } from './rng'
 import { plant } from './planter/plant'
 import { renderGarden } from './planter/render'
+import { setCustom } from './planter/outline'
+import { custom } from './planter/path'
 import { GROW_CSS, TONE_CSS } from './style'
+
+setCustom(custom)
 
 let symbolMap: Map<string, string> | undefined
 
