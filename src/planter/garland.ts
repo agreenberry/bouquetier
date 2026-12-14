@@ -55,6 +55,8 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
   const stemRng = rngFrom(`${o.seed}:stems@${Math.round(spec.corner)}`)
   const pieces: Piece[] = []
   const info = new Map<Piece, Info>()
+  // the greenery dial: 0–2, 1 at the default, where every count and chance (and the draw order) is as before
+  const gm = 2 * o.greenery, keepGreen = () => gm >= 1 || rng.chance(gm)
 
   const roleOf = (kind: string) => ix.byKind.get(kind)?.[0]?.role
   const listed = new Map<string, string | undefined>()
@@ -184,7 +186,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     info.set(p, { gn: dr.gn, u: dr.u })
 
     if (role === 'bloom') {
-      if (p.len > 30 && rng.chance(.4)) {
+      if (p.len > 30 && rng.chance(Math.min(.8, .4 * gm))) {
         const t = rng.range(.35, .6), q = stemAt(p, t)
         // a leaf grows out of the box like greenery: the outward side of the stem (either, if both are), clamped
         const coin = rng.chance(.5) ? 1 : -1, sp = rng.range(35, 60)
@@ -225,7 +227,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     const gn = diag + rng.range(-60, 60) * .9 // the knot fans: each piece leans its own way off the diagonal (sketch :668, :672, pulled .9 at :663)
     add({ kind: b.kind, color, spot: { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }, len: rng.range(4, 22), scale: rng.range(.95, 1.15), z: 2 + rng.r(), delay: spec.t0 + rng.range(0, .3), group: 'knot', gn, normals: spec.normals, u: 0 })
   }
-  for (let k = 0; k < 2 + Math.round(3 * o.density) && o.mix.greens.length; k++) {
+  for (let k = 0; k < Math.round((2 + 3 * o.density) * gm) && o.mix.greens.length; k++) {
     const kind = rng.pick(o.mix.greens), [cx, cy] = inward(rng.range(-4, 10)), gn = diag + rng.range(-85, 85) * .9
     add({ kind, spot: { x: cx, y: cy }, len: rng.range(55, 95), z: rng.r() * 1.2, delay: spec.t0 + rng.range(0, .4), group: 'knot', gn, normals: spec.normals, u: 0 })
   }
@@ -237,6 +239,8 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
   // the arms: a garland walks the outline from the knot and thins toward its end
   const avail = new Set<string>([...o.mix.greens, ...o.mix.fillers.map((f) => f.kind), ...o.mix.blooms.map((b) => b.kind)])
   const tails = TAILS.filter((k) => avail.has(k) && roleOf(k) !== 'bloom')
+  // arm bed slots the greenery dial skips: a tuck fills each instead, once tuck() exists
+  const gaps: { sp: Spot; n: number; sz: number; delay: number }[] = []
   for (const arm of spec.arms) {
     if (!(arm.length > 0)) continue
     const sOf = (s: number) => spec.corner + arm.dir * s
@@ -260,7 +264,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
         const f = rng.pick(o.mix.fillers)
         add({ ...base, kind: f.kind, color: colorFor(f.kind, f.color), len: rng.range(45, 75) * (.6 + .5 * sf), z: .8 + rng.r() * 1.8 })
       }
-      const greens = 1 + (rng.chance(.45) ? 1 : 0)
+      const greens = (keepGreen() ? 1 : 0) + (rng.chance(.45 * gm) ? 1 : 0)
       for (let g = 0; g < greens && o.mix.greens.length; g++) {
         const kind = rng.pick(o.mix.greens)
         add({ ...base, kind, spot: { s: sOf(s) + rng.range(-6, 6), lateral: lateral + rng.range(-6, 6) }, len: rng.range(36, 64) * (.6 + .5 * sf), z: rng.chance(.25) ? 2.4 + rng.r() : rng.r() * 1.8, delay: d + rng.range(-.1, .2) })
@@ -272,12 +276,14 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     for (let b = 6, step = rng.range(40, 52) * o.size; b < arm.length + 20; b += step, step = rng.range(40, 52) * o.size) {
       const lateral = rng.range(-o.overlap * .6, 6), u = b / arm.length
       const pt = at(b), delta = turnTo(pt.normal, pt.ad)
+      if (tuckMix.length && !keepGreen()) { gaps.push({ sp: { s: sOf(b), lateral }, n: pt.normal, sz: rng.range(.5, .7), delay: spec.t0 + u * 1.5 + rng.range(.1, .3) }); continue }
       bed({ s: sOf(b), lateral }, pt.normal + delta * rng.range(.1, .6) + rng.range(-30, 30), [pt.normal], 2.8 - .5 * Math.min(1, u), spec.t0 + u * 1.5 + rng.range(.1, .3), step * 1.15)
     }
     // the garland trails off along the edge (or hangs, under a bottom edge)
     for (let k = 0; k < 2 && tails.length; k++) {
       const ss = arm.length + k * 14, n = at(ss).normal
       const kind = rng.pick(tails)
+      if (roleOf(kind) === 'greenery' && !keepGreen()) continue
       add({ kind, color: roleOf(kind) === 'filler' ? colorFor(kind) : undefined, spot: { s: sOf(ss), lateral: 4 }, len: rng.range(40, 62), z: 1.5, delay: spec.t0 + 1.6 + k * .15, group: 'tail', gn: n, normals: [n], u: 1 })
     }
   }
@@ -299,6 +305,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     pieces.push(p)
     heads.push([x, y])
   }
+  for (const t of gaps) tuck(t.sp, t.n, [t.n], t.sz, t.delay) // filling the gap is the point: no clear()
   for (let k = 0; k < 2 + Math.round(2 * o.density); k++) {
     const [cx, cy] = inward(rng.range(-o.overlap * .4, 18)), a = rng.range(0, Math.PI * 2), r = rng.range(14, 34)
     const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r
@@ -328,6 +335,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
   const wisps = Math.round(8 * o.wildness)
   for (let k = 0; k < wisps && homes.length && wispKinds.length; k++) {
     const h = rng.pick(homes), kind = rng.pick(wispKinds), hi = info.get(h)!
+    if (roleOf(kind) === 'greenery' && !keepGreen()) continue
     add({ kind, color: roleOf(kind) === 'greenery' ? undefined : colorFor(kind), spot: h.anchor, len: rng.range(80, 140) * (.5 + o.wildness), scale: .8, z: 1.4 + rng.r(), delay: h.delay + .5, group: 'wisp', gn: hi.gn, normals: h.normals, u: hi.u })
   }
   return pieces

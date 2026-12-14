@@ -24,8 +24,9 @@ function plantOne(seed: string, dials: BloomOptions) {
 
 const MAX = { density: 1, wildness: 1, reach: 220, overlap: 40 }
 
-// the brief's two dial sets, plus small reaches and a big size, where drawn art is longer than the reach allows
-const DIALS: BloomOptions[] = [{}, MAX, { reach: 20 }, { reach: 60, size: 2 }, { reach: 0 }]
+// the brief's two dial sets, plus small reaches and a big size, where drawn art is longer than the reach allows,
+// and both ends of the greenery dial
+const DIALS: BloomOptions[] = [{}, MAX, { reach: 20 }, { reach: 60, size: 2 }, { reach: 0 }, { greenery: 0 }, { greenery: 1 }]
 
 for (const seed of ['a', 'b', 'c']) for (const dials of DIALS) {
   describe(`seed ${seed}, dials ${JSON.stringify(dials)}`, () => {
@@ -100,6 +101,21 @@ test('a tulip-only mix plants no knot blooms and no tucks, and never throws', ()
   expect(pieces.some(p => p.group === 'tuck' || (p.group === 'knot' && p.role === 'bloom'))).toBe(false)
   expect(pieces.some(p => p.kind === 'tulip')).toBe(true)
 })
+test('greenery shifts the balance from greens to blooms', () => {
+  for (const seed of ['a', 'b', 'c']) {
+    const count = (g: number) => { const p = plantOne(seed, { greenery: g }); return {
+      green: p.filter(q => q.role === 'greenery' || q.role === 'leaf' || q.role === 'bed').length,
+      tucks: p.filter(q => q.group === 'tuck').length } }
+    const lo = count(0), mid = count(.5), hi = count(1)
+    expect(lo.green).toBeLessThan(mid.green); expect(mid.green).toBeLessThan(hi.green)
+    expect(lo.tucks).toBeGreaterThan(mid.tucks)
+    expect(plantOne(seed, { greenery: 0 }).some(q => q.group === 'bed' && q.role === 'bed')).toBe(true) // the knot beds stay
+  }
+})
+test('greenery 0 with only greenery listed still fills the gaps with the bed', () => {
+  const p = plantOne('a', { greenery: 0, flowers: ['fern'] })
+  expect(p.filter(q => q.role === 'bed').length).toBeGreaterThan(3)
+})
 test('bigger knots hold more blooms', () => {
   const o = resolveOptions({ seed: 'k' }, META)
   const knots = (knot: number) => garland(rngFrom('k'), { ...spec, knot }, outline, o, META).filter(p => p.group === 'knot' && p.role === 'bloom').length
@@ -128,7 +144,7 @@ function artCorners(p: Piece, m: ArtMeta): [number, number][] {
 describe('the drawn art stays within 1.25·reach (real library boxes)', () => {
   const byId = new Map(library.meta.map(m => [m.id, m]))
   const layouts: BloomOptions[] = [{ layout: 'frame' }, { layout: 'corners' }, { layout: 'edge' }, { layout: 'crescent' }, { layout: 'frame', shape: 'arch' }]
-  for (const seed of ['a', 'b', 'c']) for (const dials of [{}, { density: 1, wildness: 1, reach: 240, overlap: 32 }, { reach: 60 }] as BloomOptions[]) for (const lay of layouts) {
+  for (const seed of ['a', 'b', 'c']) for (const dials of [{}, { density: 1, wildness: 1, reach: 240, overlap: 32 }, { reach: 60 }, { greenery: 0 }, { greenery: 1 }] as BloomOptions[]) for (const lay of layouts) {
     test(`seed ${seed}, dials ${JSON.stringify(dials)}, ${JSON.stringify(lay)}`, () => {
       const { pieces, options: o, outline } = plant({ seed, ...dials, ...lay }, SIZE, library.meta)
       const over: string[] = []

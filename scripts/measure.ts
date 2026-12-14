@@ -42,8 +42,8 @@ const artGz = [...artFiles].reduce((n, f) => n + gz(minified(f)), 0)
 const count = (svg: string) => (svg.replace(/<symbol\b[\s\S]*?<\/symbol>/g, '').replace(/<style>[\s\S]*?<\/style>/, '').match(/<(?:path|use|g|svg|clipPath)\b/g) ?? []).length
 const FIXED = 'measure-1'
 const elements = count(toSVG({ seed: FIXED }, { width: 800, height: 500 }))
-let maxElements = 0
-for (let i = 0; i < 20; i++) maxElements = Math.max(maxElements, count(toSVG({ seed: `measure-${i}` }, { width: 800, height: 500 })))
+const maxOf = (o: { greenery?: number }) => { let m = 0; for (let i = 0; i < 20; i++) m = Math.max(m, count(toSVG({ seed: `measure-${i}`, ...o }, { width: 800, height: 500 }))); return m }
+const maxElements = maxOf({}), maxLush = maxOf({ greenery: 1 }), maxBare = maxOf({ greenery: 0 })
 
 const times: number[] = []
 for (let i = 0; i < 5; i++) plant({ seed: `warm-${i}` }, { width: 800, height: 500 }, library.meta)
@@ -59,6 +59,8 @@ const rows: [string, string, string, boolean][] = [
   ['planter + bloom JS (min+gz)', kb(jsGz), '<= 12.5 KB', jsGz <= 12.5 * 1024],
   ['art library (min+gz)', kb(artGz), '<= 80 KB', artGz <= 80 * 1024],
   ['DOM elements, 800x500 d.5', `${elements} (max of 20 seeds: ${maxElements})`, '<= 400', elements <= 400 && maxElements <= 400],
+  ['DOM elements, greenery 1', `max of 20 seeds: ${maxLush}`, '<= 440', maxLush <= 440],
+  ['DOM elements, greenery 0', `max of 20 seeds: ${maxBare}`, `<= ${maxElements}`, maxBare <= maxElements],
   ['plant() median of 50', median.toFixed(2) + ' ms', '<= 10 ms', median <= 10],
 ]
 const w = [Math.max(...rows.map((r) => r[0].length)), Math.max(...rows.map((r) => r[1].length)), 9]

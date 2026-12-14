@@ -271,3 +271,18 @@ test('two copies of the package on one page never share frame ids', async () => 
   const ids = [...document.querySelectorAll('clipPath')].map((c) => c.id)
   expect(ids).toHaveLength(2); expect(new Set(ids).size).toBe(2)
 })
+
+const greenIds = new Set(META.filter((m) => m.role === 'greenery').map((m) => '#' + m.id))
+test('update({ greenery: 0 }) re-plants with fewer greens', async () => {
+  const el = box(800, 500); const h = bloom(el, { seed: 'gr' }); await flush()
+  const greens = () => hrefs(el).filter((r) => greenIds.has(r!)).length
+  const before = greens()
+  h.update({ greenery: 0 })
+  expect(greens()).toBeLessThan(before)
+})
+
+test("update({ greens: 'forest' }) sets the green set on the root <g>", async () => {
+  const el = box(800, 500); const h = bloom(el, { seed: 'gf' }); await flush()
+  h.update({ greens: 'forest' })
+  expect(el.querySelector('svg > g')!.getAttribute('style')).toContain('--bq-g-leaf:#3f7650')
+})

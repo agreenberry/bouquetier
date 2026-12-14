@@ -110,6 +110,7 @@ export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[], war
     greens: greenSet,
     density: clamp(opts.density ?? 0.5, 0, 1),
     wildness: clamp(opts.wildness ?? 0.4, 0, 1),
+    greenery: clamp(opts.greenery ?? 0.5, 0, 1),
     overlap: Math.max(0, opts.overlap ?? 20),
     reach: Math.max(0, opts.reach ?? 110),
     size: clamp(opts.size ?? 1, 0.25, 4),

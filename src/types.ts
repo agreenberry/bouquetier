@@ -27,6 +27,7 @@ export type BloomOptions = {
   palette?: string | string[]
   greens?: 'garden' | 'sage' | 'forest' | 'olive' | string
   density?: number; wildness?: number; overlap?: number; reach?: number
+  greenery?: number               // 0–1: the ratio of greens to blooms
   size?: number
   seed?: string
   grow?: boolean | 'visible'

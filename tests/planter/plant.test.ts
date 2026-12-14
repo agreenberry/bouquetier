@@ -77,3 +77,9 @@ test('zero and tiny sizes do not throw', () => {
   for (const layout of ['frame', 'corners', 'edge', 'crescent'] as const)
     expect(() => plant({ seed: 't', layout, overlap: 80 }, { width: 40, height: 30 }, META)).not.toThrow()
 })
+test('fewer greens at greenery 0 than at 1, in every layout', () => {
+  for (const layout of ['frame', 'corners', 'edge', 'crescent'] as const) {
+    const greens = (greenery: number) => plant({ seed: 'g', layout, greenery }, SIZE, META).pieces.filter(p => p.role === 'greenery').length
+    expect(greens(0)).toBeLessThan(greens(1))
+  }
+})
