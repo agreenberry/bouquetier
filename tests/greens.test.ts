@@ -12,4 +12,17 @@ test('a custom green derives every token from it', () => {
 test('isColor without CSS', () => {
   for (const ok of ['#4f7a3a', '#abc', 'seagreen', 'rgb(1 2 3)', 'oklch(.5 .1 140)']) expect(isColor(ok)).toBe(true)
   for (const bad of ['', '#zz', 'red;x:y', 'url(x)', 'rgb(1,2,3);}', '"red"']) expect(isColor(bad)).toBe(false)
+  // an open comment would swallow the rest of the root's style; a backslash would escape the closing paren
+  expect(isColor('rgb(1 2 3 / .5)')).toBe(true)
+  for (const bad of ['rgb(/*)', 'rgb(1 2 3 /* x)', 'rgb(1 2 3\\)']) expect(isColor(bad)).toBe(false)
+})
+test('isColor rejects the CSS-wide keywords, which CSS.supports accepts (they would paint the greens black)', () => {
+  const kws = ['inherit', 'initial', 'unset', 'revert', 'revert-layer', 'INHERIT', 'Unset']
+  for (const k of kws) expect(isColor(k)).toBe(false)
+  const g = globalThis as { CSS?: unknown }, had = g.CSS
+  g.CSS = { supports: () => true }
+  try {
+    for (const k of kws) expect(isColor(k)).toBe(false)
+    expect(isColor('seagreen')).toBe(true)
+  } finally { g.CSS = had }
 })

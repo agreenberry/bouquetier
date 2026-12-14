@@ -115,3 +115,16 @@ test('greens: garden by default, named sets, custom, and fallback', () => {
   expect(resolveOptions({ greens: 'red;x:y' }, META, warn).greens).toBeNull()
   expect(warn).toHaveBeenCalledWith(expect.stringContaining('greens'))
 })
+test('greens: a set name is trimmed like a colour is', () => {
+  const warn = vi.fn()
+  expect(resolveOptions({ greens: ' forest' }, META, warn).greens).toEqual(GREEN_SETS.forest)
+  expect(resolveOptions({ greens: 'garden ' }, META, warn).greens).toBeNull()
+  expect(resolveOptions({ greens: ' #4f7a3a ' }, META, warn).greens!.leaf).toBe('#4f7a3a')
+  expect(warn).not.toHaveBeenCalled()
+})
+test('greenery defaults to 0.5 and clamps to 0–1', () => {
+  expect(resolveOptions({}, META).greenery).toBe(0.5)
+  expect(resolveOptions({ greenery: -1 }, META).greenery).toBe(0)
+  expect(resolveOptions({ greenery: 2 }, META).greenery).toBe(1)
+  expect(resolveOptions({ greenery: 0.3 }, META).greenery).toBe(0.3)
+})

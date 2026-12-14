@@ -72,10 +72,10 @@ export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[], war
   }
 
   let greenSet: Resolved['greens'] = null
-  const gr = opts.greens
+  const gr = typeof opts.greens === 'string' ? opts.greens.trim() : opts.greens
   if (gr !== undefined && gr !== 'garden') {
     if (Object.hasOwn(GREEN_SETS, gr)) greenSet = GREEN_SETS[gr as keyof typeof GREEN_SETS]
-    else if (typeof gr === 'string' && isColor(gr.trim())) greenSet = greenVars(gr.trim())
+    else if (typeof gr === 'string' && isColor(gr)) greenSet = greenVars(gr)
     else warn(`bouquetier: unknown greens "${gr}", using garden`)
   }
 

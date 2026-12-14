@@ -25,9 +25,14 @@ export function greenVars(c: string): Record<GreenToken, string> {
   return v
 }
 
-const COLOR = /^(#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|[a-z]+|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^;{}()"'<>]*\))$/i
+// without CSS.supports: a hex, a name or a colour function, with nothing inside that could close the root's
+// style attribute or rule, open a comment (`*`) or escape the closing paren (`\`)
+const COLOR = /^(#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|[a-z]+|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^;{}()"'<>*\\]*\))$/i
+// CSS.supports accepts the CSS-wide keywords, but in color-mix() they make every green token black
+const KEYWORD = /^(inherit|initial|unset|revert(-layer)?)$/i
 
 export function isColor(s: string): boolean {
+  if (KEYWORD.test(s)) return false
   const css = (globalThis as { CSS?: { supports?: (p: string, v: string) => boolean } }).CSS
   return css?.supports ? css.supports('color', s) : COLOR.test(s)
 }
