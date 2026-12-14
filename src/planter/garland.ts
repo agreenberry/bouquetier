@@ -18,15 +18,19 @@ const D = Math.PI / 180
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 type Grown = 'bloom' | 'greenery' | 'filler'
-type Index = { byKind: Map<string, ArtMeta[]>; byKindView: Map<string, ArtMeta[]> }
+/** How far a symbol's drawn art reaches from its attach point (0,0): its farthest box corner, in symbol units. */
+export const extentOf = ({ box: [x, y, w, h] }: ArtMeta): number => Math.hypot(Math.max(-x, x + w), Math.max(-y, y + h))
+
+type Index = { byKind: Map<string, ArtMeta[]>; byKindView: Map<string, ArtMeta[]>; ext: Map<string, number> }
 const indexes = new WeakMap<ArtMeta[], Index>()
 function indexOf(meta: ArtMeta[]): Index {
   let ix = indexes.get(meta)
   if (ix) return ix
-  ix = { byKind: new Map(), byKindView: new Map() }
+  ix = { byKind: new Map(), byKindView: new Map(), ext: new Map() }
   for (const m of meta) {
     const a = ix.byKind.get(m.kind) ?? []; a.push(m); ix.byKind.set(m.kind, a)
     const k = m.kind + '|' + m.view, b = ix.byKindView.get(k) ?? []; b.push(m); ix.byKindView.set(k, b)
+    ix.ext.set(m.kind, Math.max(ix.ext.get(m.kind) ?? 0, extentOf(m)))
   }
   indexes.set(meta, ix)
   return ix
@@ -109,17 +113,28 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     anchor.lateral = lateral
     const [x, y] = pointOf(anchor)
 
-    // reach: no tip grows farther than this from the box
+    // reach: no drawn art grows farther than this from the box. A base up to 3px outside eats into
+    // the 1.25·reach allowance (`room`, measured from the base), so the farthest point stays within it.
     const whole = entries[0].length !== undefined // greenery and whole-piece filler; else a filler head
+    const room = 1.25 * o.reach - Math.max(0, lateral)
     let scale = role === 'bloom' ? (dr.scale ?? 1) * o.size : o.size
     let len = dr.len * (o.reach / 110) * o.size
     let out = -Infinity
     for (const n of normals) out = Math.max(out, Math.cos((dir - n) * D))
-    const head = role === 'bloom' ? 26 * scale : 6
+    // a head sits on the tip: the kind's farthest art point (as drawn, ×1.08 for bloom heads) counts too.
+    // A bloom head too big for the room shrinks a little; past that, and for filler heads (always at size), it is dropped.
+    let head = 0
+    if (!whole) {
+      const unit = ix.ext.get(dr.kind)! * (role === 'bloom' ? 1.08 : 1)
+      if (unit * scale > room) {
+        if (role !== 'bloom' || room < .6 * unit * scale) return undefined
+        scale = room / unit
+      }
+      head = unit * scale
+    }
     if (out > .15) len = Math.min(len, Math.max(4, (o.reach - head) / out))
-    // a base up to 3px outside eats into the 1.25·reach allowance, so the tip stays within it.
     // This is the last time len grows or is capped: after it, the art choice may only shrink len.
-    len = Math.max(0, Math.min(len, 1.25 * o.reach - Math.max(0, lateral)))
+    len = Math.max(0, Math.min(len, room - head))
 
     let art: ArtMeta | undefined
     let mirror = false
@@ -136,11 +151,11 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
         if (l < shortest) shortest = l
       }
       const L = best > 0 ? best : shortest
-      // stretch up to 1.15; shrink as far as the reach needs (the drawn length never passes the cap),
-      // but a piece shrunk below .45 reads as a crumb: drop it
-      const ratio = len / (L * o.size)
-      if (!(ratio >= .45)) return undefined
+      // stretch up to 1.15; shrink as far as the reach needs (the drawn length never passes the cap, and the
+      // whole drawn art, from its base, stays within the room), but a piece shrunk below .45 reads as a crumb: drop it
       art = rng.pick(entries.filter((m) => m.length === L))
+      const ratio = Math.min(len / (L * o.size), room / (extentOf(art) * o.size))
+      if (!(ratio >= .45)) return undefined
       scale = o.size * Math.min(ratio, 1.15)
       len = L * scale // ≤ the capped len, and consistent with scale
       mirror = !curlsRight(dir, normals) // curl away from the box, never back toward it
@@ -175,10 +190,13 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     if (role === 'bloom') {
       if (p.len > 30 && rng.chance(.4)) {
         const t = rng.range(.35, .6), q = stemAt(p, t)
-        const lr = q.angle + 90 + (rng.chance(.5) ? 1 : -1) * rng.range(35, 60)
+        // a leaf grows out of the box like greenery: the outward side of the stem (either, if both are), clamped
+        const coin = rng.chance(.5) ? 1 : -1, sp = rng.range(35, 60)
+        const a = q.angle + coin * sp, b = q.angle - coin * sp, ok = (d: number) => outBy(d, normals) >= MIN_OUT.greenery
+        const ld = clampOut(ok(a) || !ok(b) && outBy(a, normals) >= outBy(b, normals) ? a : b, normals, MIN_OUT.greenery)
         const lm = extra('leaf'), ll = rng.range(14, 24)
         if (lm) pieces.push({
-          art: lm.id, role: 'leaf', kind: 'leaf', x: q.x, y: q.y, dir: lr - 90, normals: normals.slice(), len: 0, rot: lr,
+          art: lm.id, role: 'leaf', kind: 'leaf', x: q.x, y: q.y, dir: ld, normals: normals.slice(), len: 0, rot: ld + 90,
           scale: o.size * ll / Math.max(1, lm.box[3]), mirror: false, z: p.z, delay: p.delay + .4, group: 'stem-leaf', anchor: anchorOf(q),
         })
       }

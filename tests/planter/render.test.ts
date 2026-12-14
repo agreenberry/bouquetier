@@ -55,7 +55,7 @@ describe('renderGarden', () => {
     expect(found).toBe(true)
   })
   test('filler heads keep their scale at max dials', () => {
-    const m = plant({ seed: 'f', size: 4, density: 1, wildness: 1 }, { width: 800, height: 500 }, META)
+    const m = plant({ seed: 'f', size: 4, density: 1, wildness: 1, reach: 240 }, { width: 800, height: 500 }, META)
     const h = m.pieces.find((q) => q.role === 'filler' && META.find((a) => a.id === q.art)?.head && q.len > 0)
     expect(h).toBeDefined()
     expect(h!.scale).toBe(m.options.size)

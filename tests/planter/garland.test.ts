@@ -6,6 +6,10 @@ import { stemAt } from '../../src/planter/stem'
 import { rngFrom } from '../../src/rng'
 import type { BloomKind, BloomOptions } from '../../src/types'
 import { META } from '../fixtures/meta'
+import { library } from '../../src/art/library'
+import { stemCurve } from '../../src/planter/stem'
+import { plant } from '../../src/planter/plant'
+import type { ArtMeta, Piece } from '../../src/types'
 
 const D = Math.PI / 180
 const SIZE = { width: 800, height: 500 }
@@ -32,8 +36,8 @@ for (const seed of ['a', 'b', 'c']) for (const dials of DIALS) {
       for (const p of pieces.filter(p => p.len > 0)) expect(outline.outside(p.x, p.y)).toBeLessThanOrEqual(3 + 1e-6)
     })
     test('nothing points into the box', () => {
-      for (const p of pieces.filter(p => p.role !== 'bed' && p.role !== 'fleck' && p.role !== 'leaf' && p.group !== 'tuck'))
-        expect(outBy(p.dir, p.normals)).toBeGreaterThanOrEqual(((MIN_OUT as Record<string, number>)[p.role] ?? 0) - 1e-6)
+      for (const p of pieces.filter(p => p.role !== 'bed' && p.role !== 'fleck' && p.group !== 'tuck'))
+        expect(outBy(p.dir, p.normals)).toBeGreaterThanOrEqual(((MIN_OUT as Record<string, number>)[p.role === 'leaf' ? 'greenery' : p.role] ?? 0) - 1e-6)
     })
     test('tips stay within reach', () => {
       for (const p of pieces.filter(p => p.len > 0)) {
@@ -114,4 +118,35 @@ test('bigger knots hold more blooms', () => {
 test('pieces own their normals', () => {
   const pieces = plantOne('a', { density: 1, wildness: 1 })
   expect(new Set(pieces.map(p => p.normals)).size).toBe(pieces.length)
+})
+
+/** Every corner of a piece's drawn art, transformed exactly as render.ts places it. */
+function artCorners(p: Piece, m: ArtMeta): [number, number][] {
+  const tuck = p.group === 'tuck'
+  const stemmed = p.len > 0 && !tuck && (p.role === 'bloom' || (p.role === 'filler' && m.head === true))
+  const [x, y] = stemmed ? stemCurve(p).end : [p.x, p.y]
+  const s = p.role === 'bloom' && !tuck ? p.scale * 1.08 : p.scale
+  const [bx, by, bw, bh] = m.box
+  const [cx, cy] = tuck ? m.center : [0, 0]
+  const r = p.rot * D, c = Math.cos(r), sn = Math.sin(r)
+  return ([[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]] as [number, number][]).map(([u, v]) => {
+    const lx = (u - cx) * s * (p.mirror ? -1 : 1), ly = (v - cy) * s
+    return [x + lx * c - ly * sn, y + lx * sn + ly * c]
+  })
+}
+
+describe('the drawn art stays within 1.25·reach (real library boxes)', () => {
+  const byId = new Map(library.meta.map(m => [m.id, m]))
+  const layouts: BloomOptions[] = [{ layout: 'frame' }, { layout: 'corners' }, { layout: 'edge' }, { layout: 'crescent' }, { layout: 'frame', shape: 'arch' }]
+  for (const seed of ['a', 'b', 'c']) for (const dials of [{}, { density: 1, wildness: 1, reach: 240, overlap: 32 }, { reach: 60 }] as BloomOptions[]) for (const lay of layouts) {
+    test(`seed ${seed}, dials ${JSON.stringify(dials)}, ${JSON.stringify(lay)}`, () => {
+      const { pieces, options: o, outline } = plant({ seed, ...dials, ...lay }, SIZE, library.meta)
+      const over: string[] = []
+      for (const p of pieces) {
+        const far = Math.max(...artCorners(p, byId.get(p.art)!).map(([x, y]) => outline.outside(x, y)))
+        if (far > 1.25 * o.reach + 2) over.push(`${p.group} ${p.art} ${far.toFixed(0)}`)
+      }
+      expect(over).toEqual([])
+    })
+  }
 })
