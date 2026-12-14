@@ -54,11 +54,14 @@ bloom(el, {
     { kind: 'tulip', color: '#d98a7a' }, 'cosmos', 'larkspur', 'fern',
   ],
   palette: 'meadow',        // named set or array of colours, for anything without its own colour
+  // palette: ['#c9a0dc', '#f4c2c2', '#fff0b3', '#a0c4dc'],
+  greens: 'garden',         // 'garden' | 'sage' | 'forest' | 'olive', or any colour: every leaf and stem shade is mixed from it
+  greenery: 0.5,            // 0-1: the ratio of greens to blooms; low fills the gaps with top-down blooms, high with leaves
   density: 0.5,             // 0-1: how many plants and how tightly packed
   wildness: 0.4,            // 0-1: how loosely plants follow the outline; at 1, longer wisps reach out (always from inside a bunch)
   overlap: 20,              // px the flowers may spill inward over the box's edge; the content inside that stays clear
   reach: 110,               // px: the farthest any plant, its head included, may grow out from the box; along an edge up to 1.25x (wildness decides how uneven things are within it)
-  size: 1,                  // overall plant scale
+  size: 1,                  // overall plant scale; a big size needs a bigger reach
   seed: 'meadow-417',       // omit for a new garden each load
   grow: 'visible',          // animate in once scrolled into view; true to animate at once, false not at all
 })
@@ -68,9 +71,10 @@ bloom(el, {
 - Leaving out `flowers` gives a random wildflower mix with greenery and filler.
 - Listing only flowers still adds suitable greenery and filler, unless the list includes greenery or filler, in which case the list is taken as complete.
 - Palettes: `meadow`, `blush`, `dusk`, `sorbet` (exported as `PALETTES`), or your own array of colour strings (an unknown name, an empty array or non-string entries fall back to `meadow`, with a console warning).
+- Greens: `garden`, `sage`, `forest`, `olive` (exported as `GREEN_SETS`), or any CSS colour, from which all ten green shades are mixed. An unknown value falls back to `garden`, with a console warning.
 - Each problem with the options (unknown palette or flowers, an unsupported `shape` path, which falls back to `rect`) is warned about once per `bloom()` call, not on every re-fit.
 - Flowers: cosmos, rose, peony, anemone, daisy, sweet pea, tulip, hyacinth, snapdragon; greenery: fern, eucalyptus, olive, sprig, grass, tendril; filler: baby's breath, queen anne's lace, larkspur, buds.
-- Defaults: `layout: 'frame'`, `shape: 'rect'`, `palette: 'meadow'`, `density: 0.5`, `wildness: 0.4`, `overlap: 20`, `reach: 110`, `grow: 'visible'`.
+- Defaults: `layout: 'frame'`, `shape: 'rect'`, `palette: 'meadow'`, `greens: 'garden'`, `greenery: 0.5`, `density: 0.5`, `wildness: 0.4`, `overlap: 20`, `reach: 110`, `grow: 'visible'`.
 
 ## `toSVG(options, size, opts?)`
 
@@ -108,20 +112,20 @@ Takes every `bloom()` option as a prop, plus `as` (element type, default `div`),
 
 ## Recolouring
 
-Flowers take their colour from the palette (or per-flower `color`), and five tones are derived from it in CSS with `color-mix()`. Everything else is a CSS variable you can set on the element, or on any ancestor:
+Flowers take their colour from the palette (or per-flower `color`), and five tones are derived from it in CSS with `color-mix()`. The greens come from the `greens` option (`GREEN_SETS` lists the named sets, as `PALETTES` does the palettes), which sets the green variables below. Any of those variables you set yourself still wins over `greens`. Everything else is a CSS variable you can set on the element, or on any ancestor:
 
 | Variable | What it does | Default |
 |---|---|---|
 | `--bq-paper` | The hairline gap between petals. Set it to your background colour | `#fff` |
 | `--bq-gap` | Width of that gap | `.35px` |
-| `--bq-leaf` | Main leaf green | `#8a9a6c` |
-| `--bq-sage` | Light sage | `#a3b08c` |
-| `--bq-dark` | Dark green | `#5f6e48` |
-| `--bq-stem` | Stems | `#56603f` |
-| `--bq-euc`, `--bq-eucl` | Eucalyptus, and its light tone | `#9cb0a2`, `#bccabd` |
-| `--bq-olive`, `--bq-olived` | Olive leaf, and its dark tone | `#98a68a`, `#77866b` |
-| `--bq-wire` | Wire and tendrils | `#6f7a5c` |
-| `--bq-vein` | Leaf veins | `#76835a` |
+| `--bq-leaf` | Main leaf green | `#5f7f3f` |
+| `--bq-sage` | Light sage | `#7f9a5e` |
+| `--bq-dark` | Dark green | `#3d5a2a` |
+| `--bq-stem` | Stems | `#46572c` |
+| `--bq-euc`, `--bq-eucl` | Eucalyptus, and its light tone | `#6c9384`, `#98b8a6` |
+| `--bq-olive`, `--bq-olived` | Olive leaf, and its dark tone | `#74904c`, `#536b36` |
+| `--bq-wire` | Wire and tendrils | `#506238` |
+| `--bq-vein` | Leaf veins | `#55703c` |
 | `--bq-ink` | Dark flower centres | `#3a2430` |
 | `--bq-cream` | White fillers (lace, baby's breath) | `#ffffff` |
 | `--bq-shade` | Soft shadow dot under white fillers | `#c4c7c0` |
@@ -139,6 +143,7 @@ Growth is CSS only (stem dash-drawing and a scale-up from each plant's attach po
 ## Limits
 
 - **`overflow: hidden` clips the garland.** The flowers grow outside the element, so the element and its ancestors up to the page need visible overflow where the frame spills out (or enough padding on the clipping ancestor).
+- **`toSVG` outside a browser can't check a custom `greens` colour.** A word that is not a real CSS colour name paints black there; in a browser it is checked and falls back to `garden`.
 - **No Shadow DOM.** The shared sprite and stylesheet are added to `document`, so a frame inside a shadow root can't reach its symbols.
 - **Several inlined `toSVG` outputs on one page repeat symbol ids.** Each string carries the symbols it uses, so two inlined on the same page define the same ids twice. The content is identical, so this is harmless in practice, but an HTML validator will flag it.
 
@@ -148,12 +153,12 @@ Measured with `npm run measure` (it always builds first, and exits 1 if a budget
 
 | What | Budget | Measured |
 |---|---|---|
-| Planter + `bloom` JS, minified and gzipped | 12.5 KB (original target 8 KB) | 12.71 KB (over: `npm run measure` fails) |
+| Planter + `bloom` JS, minified and gzipped | 12.5 KB (original target 8 KB) | 13.32 KB (over: `npm run measure` fails) |
 | Art library, minified and gzipped, loaded after the page | 80 KB | 75.29 KB |
 | One frame, 800x500 box, density 0.5: DOM elements | 400 | 388 (max 395 over 20 seeds) |
 | `plant()` time, median of 50 runs | 10 ms | 0.51 ms |
 
-The original target for the planter and `bloom` JS was 8 KB gzipped. 8 KB is not reachable without removing features, so the enforced budget is 12.5 KB. The measured size was 12.16 KB; the last round of fixes (reach measured from the real art, growth that survives resizes, option validation, warnings once per frame) brought it to 12.71 KB, so the JS is currently 0.21 KB over its budget. Getting back under it, and toward 8 KB, is open work. The largest pieces are the garland planter, the outline walker and `bloom()` itself. The element count includes the frame `<svg>`, its `<clipPath>` and every path, use and group.
+The original target for the planter and `bloom` JS was 8 KB gzipped. 8 KB is not reachable without removing features, so the enforced budget is 12.5 KB. The measured size was 12.16 KB; the last round of fixes (reach measured from the real art, growth that survives resizes, option validation, warnings once per frame) brought it to 12.71 KB, and the greens and greenery options to 13.32 KB, so the JS is currently 0.82 KB over its budget. Getting back under it, and toward 8 KB, is open work. The largest pieces are the garland planter, the outline walker and `bloom()` itself. The element count includes the frame `<svg>`, its `<clipPath>` and every path, use and group.
 
 ## Development
 

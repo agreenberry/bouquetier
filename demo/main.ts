@@ -10,11 +10,21 @@ const cards: [string, BloomOptions][] = [
 const form = document.getElementById('controls') as HTMLFormElement
 const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement
 
+const paletteColors = document.getElementById('palette-colors')!
+const greensColor = document.getElementById('greens-color') as HTMLInputElement
+
 function dials(): BloomOptions {
   const num = (n: string) => Number(field(n).value)
+  const palette = field('palette').value
+  const greens = field('greens').value
+  paletteColors.hidden = palette !== 'custom'
+  greensColor.hidden = greens !== 'custom'
   return {
-    density: num('density'), wildness: num('wildness'), reach: num('reach'), overlap: num('overlap'),
-    palette: field('palette').value,
+    density: num('density'), wildness: num('wildness'), greenery: num('greenery'), reach: num('reach'), overlap: num('overlap'),
+    palette: palette === 'custom'
+      ? [...paletteColors.querySelectorAll('input')].map((i) => i.value)
+      : palette,
+    greens: greens === 'custom' ? greensColor.value : greens,
   }
 }
 
@@ -29,6 +39,7 @@ const make = (): BloomHandle[] => cards.map(([id, layout], i) =>
   bloom(document.getElementById(id)!, { ...layout, ...dials(), seed: `demo-${run}-${i + 1}`, grow: 'visible' }),
 )
 let handles = make()
+dials() // show or hide the colour pickers to match the selects
 
 form.addEventListener('input', () => {
   showValues()

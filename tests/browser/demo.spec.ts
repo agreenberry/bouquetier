@@ -26,3 +26,23 @@ test('planter stems are unfilled lines', async ({ page }) => {
   const fills = await paths.evaluateAll((ps) => [...new Set(ps.map((p) => getComputedStyle(p).fill))])
   expect(fills).toEqual(['none'])
 })
+
+test('greens select recolours the frames', async ({ page }) => {
+  await page.goto('/bouquetier/')
+  await page.waitForTimeout(1500)
+  await page.selectOption('select[name=greens]', 'forest')
+  const style = await page.locator('.card svg g[clip-path]').first().getAttribute('style')
+  expect(style).toContain('--bq-g-leaf:#3f7650')
+})
+
+test('custom palette shows four colour inputs', async ({ page }) => {
+  await page.goto('/bouquetier/')
+  const pickers = page.locator('#palette-colors input[type=color]')
+  await expect(pickers.first()).toBeHidden()
+  await page.selectOption('select[name=palette]', 'custom')
+  await expect(pickers).toHaveCount(4)
+  await expect(pickers.first()).toBeVisible()
+  await expect(page.locator('#greens-color')).toBeHidden()
+  await page.selectOption('select[name=greens]', 'custom')
+  await expect(page.locator('#greens-color')).toBeVisible()
+})
