@@ -2,7 +2,8 @@ import type { ArtMeta, Piece } from '../types'
 import type { Garden } from './plant'
 import { stemCurve, stemPath } from './stem'
 
-export type RenderOpts = { id: string; animate: boolean }
+/** `shift`: seconds of growth already played, so a redraw mid-growth carries on instead of starting over. */
+export type RenderOpts = { id: string; animate: boolean; shift?: number }
 
 const f1 = (n: number) => String(+n.toFixed(1))
 const f3 = (n: number) => String(+n.toFixed(3))
@@ -12,10 +13,10 @@ const HUGE = 'M-1e5 -1e5H1e5V1e5H-1e5Z'
 const finite = (...n: number[]) => n.every(Number.isFinite)
 
 /** Style attribute carrying the per-element custom properties that inherit into the symbol. */
-function style(p: Piece, animate: boolean): string {
+function style(p: Piece, d: string | false): string {
   const v: string[] = []
   if (p.color) v.push(`--bq-c:${esc(p.color.replace(/[;{}]/g, ''))}`)
-  if (animate) v.push(`--d:${f1(p.delay)}s`)
+  if (d) v.push(d)
   return v.length ? ` style="${v.join(';')}"` : ''
 }
 
@@ -28,6 +29,7 @@ export function renderGarden(g: Garden, meta: ArtMeta[], r: RenderOpts): { defs:
   const byId = new Map(meta.map((m) => [m.id, m]))
   const sorted = g.pieces.map((p, i) => ({ p, i })).sort((a, b) => a.p.z - b.p.z || a.i - b.i).map((e) => e.p)
 
+  const delay = (p: Piece) => r.animate && `--d:${f1(p.delay - (r.shift ?? 0))}s`
   let back = '', stems = '', beds = '', front = ''
   for (const p of sorted) {
     const m = byId.get(p.art)
@@ -38,13 +40,13 @@ export function renderGarden(g: Garden, meta: ArtMeta[], r: RenderOpts): { defs:
     let x = p.x, y = p.y
     if (stemmed) {
       ;[x, y] = stemCurve(p).end
-      stems += `<path class="bq-line bq-s-stem" pathLength="1" d="${stemPath(p)}" stroke-width=".9" fill="none"${r.animate ? ` style="--d:${f1(p.delay)}s"` : ''}/>`
+      stems += `<path class="bq-line bq-s-stem" pathLength="1" d="${stemPath(p)}" stroke-width=".9" fill="none"${r.animate ? ` style="${delay(p)}"` : ''}/>`
     }
     if (!finite(x, y)) continue
     const s = bloomHead ? p.scale * 1.08 : p.scale
     let t = `translate(${f1(x)} ${f1(y)}) rotate(${f1(p.rot)}) scale(${p.mirror ? '-' : ''}${f3(s)} ${f3(s)})`
     if (tuck) t += ` translate(${f1(-m.center[0])} ${f1(-m.center[1])})`
-    const use = `<use href="#${esc(p.art)}" transform="${t}"${style(p, r.animate)}/>`
+    const use = `<use href="#${esc(p.art)}" transform="${t}"${style(p, delay(p))}/>`
     if (p.role === 'bed') beds += use
     else if (p.role === 'greenery' && p.z < 1) back += use
     else front += use

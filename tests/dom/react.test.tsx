@@ -25,7 +25,9 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', FakeRO)
   vi.stubGlobal('IntersectionObserver', FakeIO)
   __setLibraryLoader(async () => lib)
-  Element.prototype.getBoundingClientRect = () => ({ width: 400, height: 300, x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, toJSON() {} }) as DOMRect
+  // bloom() sizes the frame by the padding box
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { get: () => 400, configurable: true })
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { get: () => 300, configurable: true })
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
@@ -64,7 +66,7 @@ test('removing a prop re-blooms: one frame, same as a fresh bloom', async () => 
   await act(async () => { root.render(<Bloom seed="r" />) })
   await flush()
   expect(host.querySelectorAll('svg.bq-frame')).toHaveLength(1)
-  const norm = (h: string) => h.replace(/bq\d+-/g, 'bqN-')
+  const norm = (h: string) => h.replace(/bq[a-z0-9]+-clip/g, 'bqN-clip') // frame ids differ (per-module prefix + counter)
   const got = norm(host.querySelector('svg.bq-frame')!.innerHTML)
   const fresh = document.createElement('div'); document.body.appendChild(fresh)
   bloomMod.bloom(fresh, { seed: 'r' }); await flush()
@@ -85,4 +87,20 @@ test('StrictMode yields one frame and one live observer', async () => {
   await flush()
   expect(host.querySelectorAll('svg.bq-frame')).toHaveLength(1)
   expect(ros.filter((r) => !r.disconnected)).toHaveLength(1)
+})
+
+test('an option change after an `as` change still reaches the frame', async () => {
+  const spy = vi.spyOn(bloomMod, 'bloom')
+  await act(async () => { root.render(<Bloom seed="r" density={1} />) })
+  await flush()
+  await act(async () => { root.render(<Bloom as="section" seed="r" density={1} />) })
+  await flush()
+  const h = spy.mock.results.at(-1)!.value as BloomHandle
+  const upd = vi.spyOn(h, 'update')
+  const before = spy.mock.calls.length
+  await act(async () => { root.render(<Bloom as="section" seed="r" density={0} />) })
+  await flush()
+  const rebloomed = spy.mock.calls.slice(before).some((c) => c[1]?.density === 0)
+  expect(upd.mock.calls.some((c) => c[0].density === 0) || rebloomed).toBe(true)
+  expect(host.querySelectorAll('svg.bq-frame')).toHaveLength(1)
 })

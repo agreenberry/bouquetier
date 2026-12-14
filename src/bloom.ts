@@ -11,6 +11,8 @@ let loader: Loader = () => import('./art/library')
 let loaded: Promise<Library | null> | undefined
 let counter = 0
 let warned = false
+// per copy of the package, so two copies on one page never share a frame id (the sprite and style are shared on purpose)
+const PREFIX = 'bq' + Math.random().toString(36).slice(2, 6)
 
 const SPRITE_ID = 'bq-sprite'
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -29,7 +31,8 @@ function warn(e: unknown): void {
 }
 
 function loadLibrary(): Promise<Library | null> {
-  return (loaded ??= Promise.resolve().then(loader).then((m) => m.library).catch((e) => { warn(e); return null }))
+  // a failed import is forgotten, so the next bloom() tries again
+  return (loaded ??= Promise.resolve().then(loader).then((m) => m.library).catch((e) => { warn(e); loaded = undefined; return null }))
 }
 
 /** Inject the shared CSS and the hidden sprite once per page (checked by id, so a second copy of the package is harmless). */
@@ -52,10 +55,12 @@ function ensureShared(lib: Library): void {
   }
 }
 
-const sizeOf = (el: HTMLElement): Size => {
-  const r = el.getBoundingClientRect()
-  return { width: r.width, height: r.height }
-}
+/** The padding box, which the frame's svg fills; unlike getBoundingClientRect it ignores transforms (a scale(0) entrance). */
+const sizeOf = (el: HTMLElement): Size => ({ width: el.clientWidth, height: el.clientHeight })
+
+const now = () => performance.now()
+/** How long a garden takes to grow in, ms: the last piece's delay plus the longest animation (.8s). */
+const span = (g: Garden) => (g.pieces.reduce((m, p) => Math.max(m, p.delay), 0) + .8) * 1000
 
 /** Move each piece so it keeps its distance from the nearest corner (or its proportional place if there are none). */
 function replace(g: Garden, size: Size): Garden {
@@ -96,7 +101,10 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
   try {
     if (typeof document === 'undefined' || !el || el.nodeType !== 1) return handle
 
-    const id = 'bq' + ++counter
+    const id = PREFIX + ++counter
+    // each option warning once per bloom(), not on every re-plant
+    const said = new Set<string>()
+    const say = (m: string) => { if (!said.has(m)) { said.add(m); try { console.warn(m) } catch { /* nothing to do */ } } }
     let opts: BloomOptions = { ...options }
     let dead = false
     let lib: Library | null = null
@@ -106,20 +114,27 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
     let seen: Size = { width: -1, height: -1 }
     let ro: ResizeObserver | undefined
     let io: IntersectionObserver | undefined
+    let grownAt = -1 // when the growth animation started (performance.now()), -1 = not growing
 
     const guard = (fn: () => void) => { try { fn() } catch (e) { warn(e) } }
 
-    const draw = (g: Garden, animate: boolean) => {
+    /** `restart`: (re)start the growth clock; otherwise a redraw mid-growth carries on where it was. */
+    const draw = (g: Garden, animate: boolean, restart = false) => {
       if (!svg || !lib) return
-      const { defs, body } = renderGarden(g, lib.meta, { id, animate })
+      const wait = waiting()
+      if (restart) grownAt = animate && !wait ? now() : -1
+      const shift = animate && !wait && grownAt >= 0 ? (now() - grownAt) / 1000 : 0
+      const { defs, body } = renderGarden(g, lib.meta, { id, animate, shift })
       svg.innerHTML = defs + body
       svg.setAttribute('class', classes(animate, waiting()))
       svg.setAttribute('viewBox', `0 0 ${g.size.width} ${g.size.height}`)
     }
     const classes = (animate: boolean, wait: boolean) => 'bq-frame' + (animate ? ' bq-grow' : '') + (wait ? ' bq-wait' : '')
 
-    const grow = (): boolean | 'visible' => opts.grow ?? true
+    const grow = (): boolean | 'visible' => opts.grow ?? 'visible'
     const waiting = () => !!svg && svg.classList.contains('bq-wait')
+    /** Waiting to be seen, or still growing in: a redraw now keeps the animation. */
+    const growing = () => waiting() || (!!garden && grownAt >= 0 && now() < grownAt + span(garden))
 
     /** Set up or tear down the visibility wait to match the current `grow` option. */
     const syncGrow = () => {
@@ -130,6 +145,7 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
         io = new IntersectionObserver((entries) => {
           if (entries.some((e) => e.isIntersecting)) {
             svg?.classList.remove('bq-wait')
+            grownAt = now()
             io?.disconnect()
             io = undefined
           }
@@ -142,7 +158,7 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
     const replant = (size: Size) => {
       if (!lib) return
       ensureShared(lib)
-      garden = plant(opts, size, lib.meta)
+      garden = plant(opts, size, lib.meta, say)
       plantedLen = garden.outline.length
       // keep the seed that was resolved so re-plants stay identical
       opts = { ...opts, seed: garden.options.seed }
@@ -167,7 +183,7 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
       if (!(size.width > 0) || !(size.height > 0)) { clear(); return }
       ensureSvg()
       replant(size)
-      draw(garden!, animate && grow() !== false)
+      draw(garden!, animate && grow() !== false, true)
     }
 
     const onResize = () => guard(() => {
@@ -181,13 +197,13 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
       const len = outlineFor(garden.options.shape, size).length
       if (Math.abs(len - plantedLen) / plantedLen > 0.4) replant(size)
       else garden = replace(garden, size)
-      draw(garden!, false)
+      draw(garden!, growing())
     })
 
     handle.regrow = () => guard(() => {
       if (dead || !lib || !garden) return
       ensureShared(lib)
-      draw(garden, true)
+      draw(garden, true, true)
     })
     handle.update = (o) => guard(() => {
       if (dead) return
@@ -201,7 +217,7 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
       if (!(size.width > 0) || !(size.height > 0)) { clear(); return }
       ensureSvg()
       replant(size)
-      if (garden) draw(garden, false)
+      if (garden) draw(garden, growing())
     })
     handle.destroy = () => {
       dead = true

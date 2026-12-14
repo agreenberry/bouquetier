@@ -15,8 +15,8 @@ export function Bloom(props: BloomProps) {
   const ref = useRef<HTMLElement>(null)
   const handle = useRef<BloomHandle | null>(null)
   const prev = useRef<BloomOptions>(options)
-  const first = useRef(true)
   const key = JSON.stringify(options)
+  const applied = useRef('') // the options key the live frame was made or last updated with
   const latest = useRef(options)
   useEffect(() => { latest.current = options })
 
@@ -25,17 +25,19 @@ export function Bloom(props: BloomProps) {
     if (!ref.current) return
     handle.current = bloom(ref.current, latest.current)
     prev.current = latest.current
-    return () => { handle.current?.destroy(); handle.current = null; first.current = true }
+    applied.current = JSON.stringify(latest.current)
+    return () => { handle.current?.destroy(); handle.current = null }
     // option changes are handled by the update effect below
   }, [as]) // oxlint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (first.current) { first.current = false; return }
+    if (key === applied.current) return // just made with these options (first mount, or an `as` change)
     const h = handle.current
     if (!h || !ref.current) return
     const next = latest.current
     const removed = Object.keys(prev.current).some((k) => (prev.current as Record<string, unknown>)[k] !== undefined && (next as Record<string, unknown>)[k] === undefined)
     prev.current = next
+    applied.current = key
     if (removed) {
       // update() only merges, so a dropped prop can't be reverted in place: re-bloom
       // (without a user `seed` this grows a fresh garden)

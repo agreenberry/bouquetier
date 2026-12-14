@@ -28,13 +28,16 @@ class FakeIO {
   unobserve() {}
 }
 const sizes = new WeakMap<Element, { width: number; height: number }>()
+// the frame fills the padding box, which clientWidth/clientHeight measure (transforms don't change them)
 function box(w: number, h: number): HTMLElement {
   const el = document.createElement('div')
   sizes.set(el, { width: w, height: h })
-  el.getBoundingClientRect = () => ({ ...sizes.get(el)!, x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, toJSON() {} }) as DOMRect
+  Object.defineProperty(el, 'clientWidth', { get: () => sizes.get(el)!.width })
+  Object.defineProperty(el, 'clientHeight', { get: () => sizes.get(el)!.height })
   document.body.appendChild(el)
   return el
 }
+let clock = 0
 function resize(el: HTMLElement, w: number, h: number) {
   sizes.set(el, { width: w, height: h })
   for (const ro of ros) if (ro.els.includes(el) && !ro.disconnected) ro.cb()
@@ -48,6 +51,8 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', FakeRO)
   vi.stubGlobal('IntersectionObserver', FakeIO)
   __setLibraryLoader(async () => lib)
+  clock = 1000
+  vi.spyOn(performance, 'now').mockImplementation(() => clock)
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
@@ -93,6 +98,7 @@ test("grow 'visible' waits for intersection", async () => {
 
 test('small resize re-places without re-planting', async () => {
   const el = box(800, 500); bloom(el, { seed: 's' }); await flush()
+  ios[0].cb([{ isIntersecting: true }]); clock += 60_000 // seen, and long since grown
   const h0 = hrefs(el), t0 = transforms(el)
   resize(el, 800, 500); expect(transforms(el)).toEqual(t0) // initial RO callback is a no-op
   resize(el, 860, 540)
@@ -176,4 +182,89 @@ test('sprite and style removed by the page come back on update', async () => {
   document.getElementById('bq-sprite')!.remove(); document.getElementById('bq-style')!.remove()
   h.update({ density: 1 })
   expect(document.querySelectorAll('#bq-sprite')).toHaveLength(1); expect(document.querySelectorAll('#bq-style')).toHaveLength(1)
+})
+
+test("grow defaults to 'visible': waits for an IntersectionObserver", async () => {
+  const el = box(800, 500); bloom(el, { seed: 'dv' }); await flush()
+  expect(el.querySelector('svg')!.getAttribute('class')).toContain('bq-wait'); expect(ios).toHaveLength(1)
+})
+
+const delays = (el: Element) => [...el.querySelectorAll('use')].filter((u) => /--d:/.test(u.getAttribute('style') ?? ''))
+
+test('resize while still waiting keeps the growth animation', async () => {
+  const el = box(800, 500); bloom(el, { seed: 'rw' }); await flush()
+  resize(el, 860, 540)
+  expect(el.querySelector('svg')!.getAttribute('class')).toContain('bq-grow'); expect(el.querySelector('svg')!.getAttribute('class')).toContain('bq-wait')
+  expect(el.querySelector('g.bq-grow')).not.toBeNull(); expect(delays(el).length).toBeGreaterThan(0)
+  resize(el, 400, 250) // a re-plant too
+  expect(el.querySelector('g.bq-grow')).not.toBeNull(); expect(delays(el).length).toBeGreaterThan(0)
+})
+
+test('update while still waiting keeps the growth animation', async () => {
+  const el = box(800, 500); const h = bloom(el, { seed: 'uw' }); await flush()
+  h.update({ density: 1 })
+  expect(el.querySelector('g.bq-grow')).not.toBeNull(); expect(delays(el).length).toBeGreaterThan(0)
+})
+
+test('resize mid-growth keeps growing from where it was; after growth it does not animate', async () => {
+  const el = box(800, 500); bloom(el, { seed: 'mg', grow: true }); await flush()
+  const d0 = delays(el).map((u) => u.getAttribute('style'))
+  clock += 500
+  resize(el, 860, 540)
+  expect(el.querySelector('g.bq-grow')).not.toBeNull()
+  // the same delays, shifted back by the half second already grown
+  const shifted = (st: string | null) => +/--d:(-?[\d.]+)s/.exec(st ?? '')![1]
+  const now = delays(el).map((u) => shifted(u.getAttribute('style')))
+  expect(now).toHaveLength(d0.length)
+  now.forEach((d, i) => expect(Math.abs(d - (shifted(d0[i]) - .5))).toBeLessThanOrEqual(.1 + 1e-9)) // both rounded to .1s
+  clock += 60_000
+  resize(el, 800, 500)
+  expect(el.querySelector('g.bq-grow')).toBeNull(); expect(delays(el)).toHaveLength(0)
+})
+
+test('growth starts when the frame is seen, so it is still growing just after', async () => {
+  const el = box(800, 500); bloom(el, { seed: 'gs' }); await flush()
+  clock += 60_000 // a long wait off screen
+  ios[0].cb([{ isIntersecting: true }])
+  clock += 200
+  resize(el, 860, 540)
+  expect(el.querySelector('g.bq-grow')).not.toBeNull(); expect(delays(el).length).toBeGreaterThan(0)
+})
+
+test('sizes by the padding box, ignoring transforms (a scale(0) entrance)', async () => {
+  const el = box(800, 500)
+  el.getBoundingClientRect = () => ({ width: 0, height: 0, x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, toJSON() {} }) as DOMRect
+  bloom(el, { seed: 'tf' }); await flush()
+  expect(el.querySelector('svg')!.getAttribute('viewBox')).toBe('0 0 800 500')
+})
+
+test('an unsupported shape path warns once, however often it re-fits', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const el = box(800, 500); const h = bloom(el, { seed: 'w', shape: 'M0 0 Q 1 1' , palette: 'nope' }); await flush()
+  resize(el, 860, 540); resize(el, 400, 250); resize(el, 800, 500); h.update({ density: 1 })
+  expect(warn.mock.calls.filter((c) => /shape/.test(String(c[0])))).toHaveLength(1)
+  expect(warn.mock.calls.filter((c) => /palette/.test(String(c[0])))).toHaveLength(1)
+  expect(el.querySelectorAll('use').length).toBeGreaterThan(0)
+})
+
+test('a failed art import is retried by the next bloom()', async () => {
+  let fail = true
+  __setLibraryLoader(async () => { if (fail) throw new Error('offline'); return lib })
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const a = box(800, 500); bloom(a, { seed: 'f1' }); await flush()
+  expect(a.querySelector('svg')).toBeNull()
+  fail = false
+  const b = box(800, 500); bloom(b, { seed: 'f2' }); await flush()
+  expect(b.querySelectorAll('use').length).toBeGreaterThan(0)
+})
+
+test('two copies of the package on one page never share frame ids', async () => {
+  vi.resetModules()
+  const two = await import('../../src/bloom') // a fresh module instance: its own counter
+  expect(two.bloom).not.toBe(bloom)
+  two.__setLibraryLoader(async () => lib)
+  const a = box(800, 500), b = box(800, 500)
+  bloom(a, { seed: 'c' }); two.bloom(b, { seed: 'c' }); await flush()
+  const ids = [...document.querySelectorAll('clipPath')].map((c) => c.id)
+  expect(ids).toHaveLength(2); expect(new Set(ids).size).toBe(2)
 })
