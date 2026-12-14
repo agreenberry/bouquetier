@@ -51,7 +51,7 @@ test('a green set reaches a shape through <use> as an inherited custom property'
   const png = PNG.sync.read(await page.screenshot({ scale: 'css' }))
   expectClose([...png.data.subarray((5 * png.width + 5) * 4, (5 * png.width + 5) * 4 + 3)], [63, 118, 80], 2)
 })
-test('the user own --bq-leaf still wins over the set', async ({ page }) => {
+test("the user's own --bq-leaf still wins over the set", async ({ page }) => {
   await page.setContent(greenPage('<div style="--bq-leaf:#ff0000">'))
   const png = PNG.sync.read(await page.screenshot({ scale: 'css' }))
   expectClose([...png.data.subarray((5 * png.width + 5) * 4, (5 * png.width + 5) * 4 + 3)], [255, 0, 0], 2)

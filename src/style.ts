@@ -7,11 +7,11 @@ const FIXED: Record<string, string> = {
   gold: '#e5b34a', amber: '#c98a2b',
 }
 
-// greens: the user's --bq-<n>, then the set's --bq-g-<n> (set on the root <g>), then garden
-const rule = (n: string, hex: string, fb: string) =>
-  `.bq-${n}{fill:var(--bq-${n},${fb}${hex}${fb && ')'})}.bq-s-${n}{stroke:var(--bq-${n},${fb}${hex}${fb && ')'})}`
-const fixedCss = Object.entries(FIXED).map(([n, hex]) => rule(n, hex, '')).join('\n') + '\n' +
-  Object.entries(GREEN_SETS.garden).map(([n, hex]) => rule(n, hex, `var(--bq-g-${n},`)).join('\n')
+// a fill and a stroke class for one colour: the user's --bq-<n>, else `fallback`
+const rule = (n: string, fallback: string) => `.bq-${n}{fill:var(--bq-${n},${fallback})}.bq-s-${n}{stroke:var(--bq-${n},${fallback})}`
+// greens fall back to the set's --bq-g-<n> (set on the root <g>), then to garden
+const fixedCss = Object.entries(FIXED).map(([n, hex]) => rule(n, hex)).join('\n') + '\n' +
+  Object.entries(GREEN_SETS.garden).map(([n, hex]) => rule(n, `var(--bq-g-${n},${hex})`)).join('\n')
 
 // a flower with no colour (none given, a bad value) degrades to meadow's pink, not black
 export const TONE_CSS = `

@@ -13,12 +13,16 @@ const field = (name: string) => form.elements.namedItem(name) as HTMLInputElemen
 const paletteColors = document.getElementById('palette-colors')!
 const greensColor = document.getElementById('greens-color') as HTMLInputElement
 
+/** Show each colour picker only while its select is on 'custom'. */
+function syncPickers() {
+  paletteColors.hidden = field('palette').value !== 'custom'
+  greensColor.hidden = field('greens').value !== 'custom'
+}
+
 function dials(): BloomOptions {
   const num = (n: string) => Number(field(n).value)
   const palette = field('palette').value
   const greens = field('greens').value
-  paletteColors.hidden = palette !== 'custom'
-  greensColor.hidden = greens !== 'custom'
   return {
     density: num('density'), wildness: num('wildness'), greenery: num('greenery'), reach: num('reach'), overlap: num('overlap'),
     palette: palette === 'custom'
@@ -32,17 +36,18 @@ function showValues() {
   for (const out of form.querySelectorAll('output')) out.value = (out.previousElementSibling as HTMLInputElement).value
 }
 showValues()
+syncPickers()
 
 // a fresh garden on every load; the seeds stay fixed for this page so the sliders re-plant the same gardens
 const run = Math.random().toString(36).slice(2, 8)
-const make = (): BloomHandle[] => cards.map(([id, layout], i) =>
-  bloom(document.getElementById(id)!, { ...layout, ...dials(), seed: `demo-${run}-${i + 1}`, grow: 'visible' }),
+const start = dials()
+const handles: BloomHandle[] = cards.map(([id, layout], i) =>
+  bloom(document.getElementById(id)!, { ...layout, ...start, seed: `demo-${run}-${i + 1}`, grow: 'visible' }),
 )
-let handles = make()
-dials() // show or hide the colour pickers to match the selects
 
 form.addEventListener('input', () => {
   showValues()
+  syncPickers()
   const d = dials()
   for (const h of handles) h.update(d)
 })
