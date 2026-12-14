@@ -1,6 +1,7 @@
 import { afterEach, vi } from 'vitest'
 import { resolveOptions, PALETTES } from '../../src/planter/options'
 import { META } from '../fixtures/meta'
+import { TONE_CSS } from '../../src/style'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -64,4 +65,36 @@ test('palette by name, array, and unknown', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
   expect(resolveOptions({ palette: 'nope' }, META).palette).toEqual(PALETTES.meadow)
   expect(warn).toHaveBeenCalledTimes(1)
+})
+
+test('an empty or invalid palette falls back to meadow with one warning', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  expect(resolveOptions({ palette: [] }, META).palette).toEqual(PALETTES.meadow)
+  expect(warn).toHaveBeenCalledTimes(1)
+  expect(resolveOptions({ palette: [3, null, ''] as unknown as string[] }, META).palette).toEqual(PALETTES.meadow)
+  expect(resolveOptions({ palette: ['#123456', 7] as unknown as string[] }, META).palette).toEqual(['#123456'])
+  expect(warn).toHaveBeenCalledTimes(3)
+  warn.mockRestore()
+})
+
+test('an unsupported shape path resolves to rect, with one warning', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  expect(resolveOptions({ shape: 'M0 0 Q 1 1' }, META).shape).toBe('rect')
+  expect(warn).toHaveBeenCalledTimes(1)
+  expect(resolveOptions({ shape: 'M0 0 L10 0 L10 10 Z' }, META).shape).toBe('M0 0 L10 0 L10 10 Z')
+  expect(resolveOptions({ shape: 'oval' }, META).shape).toBe('oval')
+  expect(warn).toHaveBeenCalledTimes(1)
+  warn.mockRestore()
+})
+
+test('warnings go to the given warn function', () => {
+  const said: string[] = []
+  resolveOptions({ palette: 'nope', shape: 'Mx' }, META, (m) => said.push(m))
+  expect(said).toHaveLength(2)
+})
+
+test('a missing colour degrades to a meadow pink, not black', () => {
+  expect(TONE_CSS).not.toMatch(/var\(--bq-c\)/)
+  expect(TONE_CSS).toContain('var(--bq-c,#e2a0a8)')
+  expect(PALETTES.meadow).toContain('#e2a0a8')
 })

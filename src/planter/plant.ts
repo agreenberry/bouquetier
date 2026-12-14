@@ -3,7 +3,7 @@ import type { ArtMeta, BloomOptions, Piece, Size } from '../types'
 import { garland } from './garland'
 import { faceSun, sunAngleAt } from './directions'
 import { layoutSpecs, MIRRORED } from './layouts'
-import { resolveOptions, type Resolved } from './options'
+import { resolveOptions, type Resolved, type Warn } from './options'
 import { stemAt } from './stem'
 import { outlineFor, type Outline } from './outline'
 
@@ -24,8 +24,8 @@ function mirrored(p: Piece, outline: Outline, width: number): Piece {
   return q
 }
 
-export function plant(options: BloomOptions | undefined, size: Size, meta: ArtMeta[]): Garden {
-  const o = resolveOptions(options, meta)
+export function plant(options: BloomOptions | undefined, size: Size, meta: ArtMeta[], warn?: Warn): Garden {
+  const o = resolveOptions(options, meta, warn)
   const outline = outlineFor(o.shape, size)
   if (!(size.width > 0) || !(size.height > 0)) return { pieces: [], outline, options: o, size }
   const rng = rngFrom(o.seed)

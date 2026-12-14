@@ -12,12 +12,13 @@ const fixedCss = Object.entries(FIXED)
   .map(([n, hex]) => `.bq-${n}{fill:var(--bq-${n},${hex})}.bq-s-${n}{stroke:var(--bq-${n},${hex})}`)
   .join('\n')
 
+// a flower with no colour (none given, a bad value) degrades to meadow's pink, not black
 export const TONE_CSS = `
-.bq-l{fill:color-mix(in oklab,var(--bq-c),white 45%)}
-.bq-b{fill:var(--bq-c)}
-.bq-m{fill:color-mix(in oklab,var(--bq-c),#4a2634 18%)}
-.bq-d{fill:color-mix(in oklab,var(--bq-c),#4a2634 45%)}
-.bq-v{fill:color-mix(in oklab,var(--bq-c),white 72%)}
+.bq-l{fill:color-mix(in oklab,var(--bq-c,#e2a0a8),white 45%)}
+.bq-b{fill:var(--bq-c,#e2a0a8)}
+.bq-m{fill:color-mix(in oklab,var(--bq-c,#e2a0a8),#4a2634 18%)}
+.bq-d{fill:color-mix(in oklab,var(--bq-c,#e2a0a8),#4a2634 45%)}
+.bq-v{fill:color-mix(in oklab,var(--bq-c,#e2a0a8),white 72%)}
 ${fixedCss}
 .bq-gap{stroke:var(--bq-paper,#fff);stroke-width:var(--bq-gap,.35px);stroke-linejoin:round}
 `

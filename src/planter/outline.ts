@@ -225,6 +225,18 @@ function custom(src: string, { width: w, height: h }: Size): Outline {
   })
 }
 
+let checked = ''
+/** Why a shape can't be used (`undefined` when it can): checked once, when options are resolved. */
+export function shapeError(shape: BloomOptions['shape']): string | undefined {
+  if (!shape || shape === 'rect' || shape === 'arch' || shape === 'oval' || shape === checked) return undefined
+  try {
+    custom(shape, { width: 100, height: 100 })
+    checked = shape
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e)
+  }
+}
+
 export function outlineFor(shape: BloomOptions['shape'], size: Size): Outline {
   if (!shape || shape === 'rect') return rect(size)
   if (shape === 'arch') return arch(size)

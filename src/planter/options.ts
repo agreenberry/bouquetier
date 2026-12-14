@@ -1,4 +1,5 @@
 import { freshSeed } from '../rng'
+import { shapeError } from './outline'
 import type { ArtMeta, BloomKind, BloomOptions, Corner, FillerKind, FlowerSpec, GreenKind, Kind } from '../types'
 
 export type Resolved = Required<Omit<BloomOptions, 'sun' | 'flowers' | 'palette' | 'corners' | 'edge'>> & {
@@ -27,7 +28,11 @@ const SPIKES = new Set<Kind>(['hyacinth', 'snapdragon'])
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
-export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[]): Resolved {
+/** Where option warnings go: `console.warn` by default; `bloom()` passes one that says each thing once. */
+export type Warn = (message: string) => void
+const consoleWarn: Warn = (m) => console.warn(m)
+
+export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[], warn: Warn = consoleWarn): Resolved {
   const opts = o ?? {}
   const has = new Set<string>()
   for (const m of meta) if (m.role === 'bloom' || m.role === 'greenery' || m.role === 'filler') has.add(m.kind)
@@ -52,16 +57,26 @@ export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[]): Re
     else fillers.push({ kind: kind as FillerKind, color })
   }
 
-  let palette: string[]
-  if (Array.isArray(opts.palette)) palette = opts.palette
-  else if (opts.palette === undefined) palette = PALETTES.meadow
-  else if (Object.hasOwn(PALETTES, opts.palette)) palette = PALETTES[opts.palette as keyof typeof PALETTES]
-  else {
-    console.warn(`bouquetier: unknown palette "${opts.palette}", using meadow`)
-    palette = PALETTES.meadow
+  let palette = PALETTES.meadow
+  const pal = opts.palette
+  if (Array.isArray(pal)) {
+    // only colour strings: an empty list or a stray value would paint flowers black
+    const good = pal.filter((c) => typeof c === 'string' && c.trim() !== '')
+    if (good.length) palette = good
+    if (good.length < pal.length || !good.length) warn(`bouquetier: palette colours must be strings, using ${good.length ? 'the rest' : 'meadow'}`)
+  } else if (pal !== undefined) {
+    if (Object.hasOwn(PALETTES, pal)) palette = PALETTES[pal as keyof typeof PALETTES]
+    else warn(`bouquetier: unknown palette "${pal}", using meadow`)
   }
 
-  if (skipped.length) console.warn(`bouquetier: skipped unknown or unavailable flowers: ${skipped.join(', ')}`)
+  let shape = opts.shape ?? 'rect'
+  const bad = shapeError(shape)
+  if (bad) {
+    warn(`bouquetier: unsupported shape path (${bad}); using rect`)
+    shape = 'rect'
+  }
+
+  if (skipped.length) warn(`bouquetier: skipped unknown or unavailable flowers: ${skipped.join(', ')}`)
 
   let mix: Resolved['mix']
   if (!blooms.length && !greens.length && !fillers.length) {
@@ -80,7 +95,7 @@ export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[]): Re
     layout: opts.layout ?? 'frame',
     corners: opts.corners ?? ['tl', 'br'],
     edge: opts.edge ?? 'bottom',
-    shape: opts.shape ?? 'rect',
+    shape,
     palette,
     density: clamp(opts.density ?? 0.5, 0, 1),
     wildness: clamp(opts.wildness ?? 0.4, 0, 1),
