@@ -98,3 +98,8 @@ test('a missing colour degrades to a meadow pink, not black', () => {
   expect(TONE_CSS).toContain('var(--bq-c,#e2a0a8)')
   expect(PALETTES.meadow).toContain('#e2a0a8')
 })
+
+test('there is no sun option', () => {
+  const r = resolveOptions({ sun: 'right' } as never, META)
+  expect('sun' in r).toBe(false)
+})

@@ -2,8 +2,7 @@ import { freshSeed } from '../rng'
 import { shapeError } from './outline'
 import type { ArtMeta, BloomKind, BloomOptions, Corner, FillerKind, FlowerSpec, GreenKind, Kind } from '../types'
 
-export type Resolved = Required<Omit<BloomOptions, 'sun' | 'flowers' | 'palette' | 'corners' | 'edge'>> & {
-  sun?: BloomOptions['sun']
+export type Resolved = Required<Omit<BloomOptions, 'flowers' | 'palette' | 'corners' | 'edge'>> & {
   corners: Corner[]
   edge: 'top' | 'right' | 'bottom' | 'left'
   palette: string[]
@@ -106,6 +105,5 @@ export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[], war
     grow: opts.grow ?? 'visible',
     mix,
   }
-  if (opts.sun !== undefined) r.sun = opts.sun
   return r
 }

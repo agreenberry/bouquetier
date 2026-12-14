@@ -1,6 +1,5 @@
-import type { Role, Size } from '../types'
+import type { Role } from '../types'
 import type { Rng } from '../rng'
-import type { Resolved } from './options'
 
 const D = Math.PI / 180
 
@@ -48,21 +47,6 @@ export function clampOut(dir: number, normals: number[], min: number): number {
     if (t < bestTurn) { bestTurn = t; best = cand }
   }
   return best
-}
-
-/** Blooms turn their faces loosely toward the sun. `rot` has the head pointing -y (rot = dir + 90). */
-export function faceSun(rng: Rng, rot: number, sunAngle: number | undefined): number {
-  if (sunAngle === undefined) return rot
-  const turn = turnTo(rot, sunAngle + 90) * rng.range(.25, .5) + rng.range(-14, 14)
-  return rot + Math.max(-40, Math.min(40, turn))
-}
-
-const SUN_DIRS = { top: -90, 'top-right': -45, right: 0, 'bottom-right': 45, bottom: 90, 'bottom-left': 135, left: 180, 'top-left': -135 }
-
-export function sunAngleAt(sun: Resolved['sun'], x: number, y: number, size: Size): number | undefined {
-  if (!sun) return undefined
-  if (typeof sun === 'string') return SUN_DIRS[sun]
-  return Math.atan2(sun.y * size.height - y, sun.x * size.width - x) / D
 }
 
 /** True when a plant curling toward its own +x side curls away from the box. */

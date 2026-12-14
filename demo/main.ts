@@ -14,7 +14,6 @@ function dials(): BloomOptions {
   const num = (n: string) => Number(field(n).value)
   return {
     density: num('density'), wildness: num('wildness'), reach: num('reach'), overlap: num('overlap'),
-    sun: (field('sun').value || undefined) as BloomOptions['sun'],
     palette: field('palette').value,
   }
 }
@@ -31,14 +30,8 @@ const make = (): BloomHandle[] => cards.map(([id, layout], i) =>
 )
 let handles = make()
 
-form.addEventListener('input', (e) => {
+form.addEventListener('input', () => {
   showValues()
-  // update() ignores undefined values, so clearing the sun means planting afresh with the same seeds
-  if ((e.target as HTMLElement).getAttribute('name') === 'sun' && !field('sun').value) {
-    handles.forEach((h) => h.destroy())
-    handles = make()
-    return
-  }
   const d = dials()
   for (const h of handles) h.update(d)
 })

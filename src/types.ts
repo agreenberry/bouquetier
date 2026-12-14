@@ -17,7 +17,6 @@ export type ArtMeta = {
 export type Library = { symbols: string; meta: ArtMeta[] }
 export type Size = { width: number; height: number }
 export type Corner = 'tl' | 'tr' | 'br' | 'bl'
-export type SunDir = 'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left' | 'top-left'
 export type FlowerSpec = Kind | { kind: Kind; color?: string }
 export type BloomOptions = {
   layout?: 'frame' | 'corners' | 'edge' | 'crescent'
@@ -27,7 +26,6 @@ export type BloomOptions = {
   flowers?: FlowerSpec[]
   palette?: string | string[]
   density?: number; wildness?: number; overlap?: number; reach?: number
-  sun?: SunDir | { x: number; y: number }
   size?: number
   seed?: string
   grow?: boolean | 'visible'

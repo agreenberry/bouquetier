@@ -1,4 +1,4 @@
-import { clampOut, curlsRight, faceSun, habit, outBy, sunAngleAt, turnTo, MIN_OUT } from '../../src/planter/directions'
+import { clampOut, curlsRight, habit, outBy, turnTo, MIN_OUT } from '../../src/planter/directions'
 import { rngFrom } from '../../src/rng'
 
 test('turnTo is the signed shortest turn in (-180, 180]', () => {
@@ -19,22 +19,6 @@ test('clampOut never leaves a direction pointing into the box', () => {
     expect(outBy(clampOut(d, normals, 15), normals)).toBeGreaterThanOrEqual(15 - 1e-9)
 })
 test('clampOut leaves allowed directions alone', () => expect(clampOut(-80, [-90], 15)).toBe(-80))
-test('no sun, no turn', () => expect(faceSun(rngFrom('x'), 30, undefined)).toBe(30))
-test('faceSun consumes no rng without a sun', () => {
-  const rng = rngFrom('x'); faceSun(rng, 30, undefined)
-  expect(rng.r()).toBe(rngFrom('x').r())
-})
-test('sun turns at most 40°', () => {
-  const rng = rngFrom('s'); for (let i = 0; i < 200; i++) expect(Math.abs(faceSun(rng, 0, 180) - 0)).toBeLessThanOrEqual(40)
-})
-test('sunAngleAt', () => {
-  const size = { width: 400, height: 200 }
-  expect(sunAngleAt(undefined, 0, 0, size)).toBeUndefined()
-  expect(sunAngleAt('top-right', 5, 5, size)).toBe(-45)
-  expect(sunAngleAt('left', 5, 5, size)).toBe(180)
-  expect(sunAngleAt({ x: 0.5, y: 2 }, 200, 100, size)).toBeCloseTo(90)
-  expect(sunAngleAt({ x: 1.5, y: 0.5 }, 200, 100, size)).toBeCloseTo(0)
-})
 test('on a right-side edge, greenery climbs: mostly upward, leaning out', () => {
   const rng = rngFrom('g'); const dirs = Array.from({ length: 200 }, () => habit(rng, 'greenery', 'fern', 0, [0]))
   const up = dirs.filter(d => d < -20 && d > -90 - 1e-9).length

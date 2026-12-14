@@ -19,7 +19,7 @@ const spec: GarlandSpec = { corner: br.s, normals: br.normals, arms: [{ dir: -1,
 
 function plantOne(seed: string, dials: BloomOptions) {
   const o = resolveOptions({ seed, ...dials }, META)
-  return garland(rngFrom(seed), spec, outline, o, META, SIZE)
+  return garland(rngFrom(seed), spec, outline, o, META)
 }
 
 const MAX = { density: 1, wildness: 1, reach: 220, overlap: 40 }
@@ -89,16 +89,6 @@ for (const seed of ['a', 'b', 'c']) for (const dials of DIALS) {
 
 test('deterministic', () => expect(plantOne('a', {})).toEqual(plantOne('a', {})))
 test('denser means more', () => expect(plantOne('a', { density: 1 }).length).toBeGreaterThan(plantOne('a', { density: 0 }).length))
-test('the sun only turns side and three-quarter heads', () => {
-  const a = plantOne('a', {}), b = plantOne('a', { sun: 'right' })
-  expect(b.map(p => [p.x, p.y, p.dir, p.len])).toEqual(a.map(p => [p.x, p.y, p.dir, p.len]))
-  let turned = 0
-  b.forEach((p, i) => {
-    if (!/-(side|three)-/.test(p.art)) expect(p.rot).toBe(a[i].rot)
-    else { expect(Math.abs(p.rot - a[i].rot)).toBeLessThanOrEqual(40 + 1e-6); if (p.rot !== a[i].rot) turned++ }
-  })
-  expect(turned).toBeGreaterThan(0)
-})
 test('only the listed kinds appear', () => {
   const pieces = plantOne('a', { flowers: ['rose', 'fern'], density: 1, wildness: 1 })
   const kinds = new Set(pieces.map(p => p.kind))
@@ -112,7 +102,7 @@ test('a tulip-only mix plants no knot blooms and no tucks, and never throws', ()
 })
 test('bigger knots hold more blooms', () => {
   const o = resolveOptions({ seed: 'k' }, META)
-  const knots = (knot: number) => garland(rngFrom('k'), { ...spec, knot }, outline, o, META, SIZE).filter(p => p.group === 'knot' && p.role === 'bloom').length
+  const knots = (knot: number) => garland(rngFrom('k'), { ...spec, knot }, outline, o, META).filter(p => p.group === 'knot' && p.role === 'bloom').length
   expect(knots(2)).toBeGreaterThan(knots(1))
 })
 test('pieces own their normals', () => {

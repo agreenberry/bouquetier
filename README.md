@@ -42,8 +42,6 @@ handle.destroy()                 // remove the frame and stop observing
 
 The frame is one absolutely positioned `<svg>` inside the element (`aria-hidden`, `pointer-events: none`) that fills its padding box. It is sized by `clientWidth`/`clientHeight`, so transforms (a `scale(0)` entrance, say) don't change it; the element must be a box (block, inline-block, flex item...), as a plain inline element has no padding-box size. If the element's computed `position` is `static`, bouquetier sets it to `relative`. The art library is loaded with a dynamic `import()` after the page, so it never blocks first paint.
 
-`update()` ignores options set to `undefined`; to clear `sun`, destroy the handle and call `bloom()` again.
-
 ### Options
 
 ```ts
@@ -60,7 +58,6 @@ bloom(el, {
   wildness: 0.4,            // 0-1: how loosely plants follow the outline; at 1, longer wisps reach out (always from inside a bunch)
   overlap: 20,              // px the flowers may spill inward over the box's edge; the content inside that stays clear
   reach: 110,               // px: the farthest any plant, its head included, may grow out from the box; along an edge up to 1.25x (wildness decides how uneven things are within it)
-  sun: undefined,           // optional: a direction ('top-right', ...) or a point { x, y } in fractions of the box; turns the bloom faces toward it, loosely
   size: 1,                  // overall plant scale
   seed: 'meadow-417',       // omit for a new garden each load
   grow: 'visible',          // animate in once scrolled into view; true to animate at once, false not at all
@@ -73,9 +70,7 @@ bloom(el, {
 - Palettes: `meadow`, `blush`, `dusk`, `sorbet` (exported as `PALETTES`), or your own array of colour strings (an unknown name, an empty array or non-string entries fall back to `meadow`, with a console warning).
 - Each problem with the options (unknown palette or flowers, an unsupported `shape` path, which falls back to `rect`) is warned about once per `bloom()` call, not on every re-fit.
 - Flowers: cosmos, rose, peony, anemone, daisy, sweet pea, tulip, hyacinth, snapdragon; greenery: fern, eucalyptus, olive, sprig, grass, tendril; filler: baby's breath, queen anne's lace, larkspur, buds.
-- Defaults: `layout: 'frame'`, `shape: 'rect'`, `palette: 'meadow'`, `density: 0.5`, `wildness: 0.4`, `overlap: 20`, `reach: 110`, no `sun`, `grow: 'visible'`.
-
-The sun never moves stems. It only turns the heads of side and three-quarter blooms, loosely.
+- Defaults: `layout: 'frame'`, `shape: 'rect'`, `palette: 'meadow'`, `density: 0.5`, `wildness: 0.4`, `overlap: 20`, `reach: 110`, `grow: 'visible'`.
 
 ## `toSVG(options, size, opts?)`
 

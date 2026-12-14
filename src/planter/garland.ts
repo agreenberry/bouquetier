@@ -1,8 +1,8 @@
-import type { ArtMeta, BloomKind, Piece, Size, View } from '../types'
+import type { ArtMeta, BloomKind, Piece, View } from '../types'
 import { rngFrom, type Rng } from '../rng'
 import type { Outline } from './outline'
 import type { Resolved } from './options'
-import { clampOut, curlsRight, faceSun, habit, MIN_OUT, outBy, sunAngleAt, turnTo } from './directions'
+import { clampOut, curlsRight, habit, MIN_OUT, outBy, turnTo } from './directions'
 import { stemAt } from './stem'
 
 /** One garland: a knot at `corner` (outline s) and arms walking the outline from it. */
@@ -49,11 +49,9 @@ type Info = { gn: number; u: number }
  * Port of the sketch's garland() (painted-v13 :646–741, plus the per-piece decisions of its render()),
  * generalised to walk any outline. Returns pieces as data; nothing is drawn here.
  */
-export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolved, meta: ArtMeta[], size: Size): Piece[] {
+export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolved, meta: ArtMeta[]): Piece[] {
   const ix = indexOf(meta)
-  // Side streams, so optional or render-only randomness never shifts the main sequence:
-  // turning the sun on changes head rotations only, never positions, directions or lengths.
-  const sunRng = rngFrom(`${o.seed}:sun@${Math.round(spec.corner)}`)
+  // Side stream, so render-only randomness never shifts the main sequence.
   const stemRng = rngFrom(`${o.seed}:stems@${Math.round(spec.corner)}`)
   const pieces: Piece[] = []
   const info = new Map<Piece, Info>()
@@ -173,10 +171,8 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
       bend = sign * stemRng.range(.18, .34) * len
     }
 
-    const tx = x + Math.cos(dir * D) * len, ty = y + Math.sin(dir * D) * len
     let rot = dir + 90
     if (art.view === 'top') rot = rng.range(-30, 30)
-    else if (art.view === 'side' || art.view === 'three') rot = faceSun(sunRng, rot, sunAngleAt(o.sun, tx, ty, size))
 
     const p: Piece = {
       art: art.id, role, kind: art.kind, x, y, dir, normals, len, rot, scale, mirror,
@@ -297,7 +293,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     const art = variant(b.kind, rng.chance(.65) ? 'top' : 'three')
     if (!art) return
     const { x, y, anchor } = placed(sp)
-    const rot = art.view === 'top' ? rng.range(-40, 40) : faceSun(sunRng, dir + 90, sunAngleAt(o.sun, x, y, size))
+    const rot = art.view === 'top' ? rng.range(-40, 40) : dir + 90
     const p: Piece = { art: art.id, role: 'bloom', kind: b.kind, x, y, dir, normals: normals.slice(), len: 0, rot, scale: sz * o.size, mirror: false, z, delay, group: 'tuck', anchor }
     if (color !== undefined) p.color = color
     pieces.push(p)
