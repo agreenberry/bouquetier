@@ -4,6 +4,7 @@ import { library } from '../../src/art/library'
 import { plant } from '../../src/planter/plant'
 import { stemCurve } from '../../src/planter/stem'
 import { renderGarden } from '../../src/planter/render'
+import { TONE_CSS } from '../../src/style'
 
 const g = plant({ seed: 'r' }, { width: 800, height: 500 }, META)
 const { defs, body } = renderGarden(g, META, { id: 'bq1', animate: true })
@@ -97,4 +98,17 @@ describe('leaf bed overlap', () => {
       }
     })
   }
+})
+
+describe('greens', () => {
+  test('a named set puts its values on the root group', () => {
+    const f = plant({ seed: 'r', greens: 'forest' }, { width: 800, height: 500 }, META)
+    expect(renderGarden(f, META, { id: 'x', animate: false }).body).toMatch(/^<g clip-path="[^"]*" style="[^"]*--bq-g-leaf:#3f7650/)
+  })
+  test('defaults emit no --bq-g-', () => expect(body.split('>')[0]).not.toContain('--bq-g-'))
+  test('green tokens read the user var, then the set, then garden', () => {
+    expect(TONE_CSS).toContain('.bq-leaf{fill:var(--bq-leaf,var(--bq-g-leaf,#5f7f3f))}')
+    expect(TONE_CSS).toContain('.bq-s-stem{stroke:var(--bq-stem,var(--bq-g-stem,#46572c))}')
+    expect(TONE_CSS).toContain('.bq-ink{fill:var(--bq-ink,#3a2430)}')
+  })
 })

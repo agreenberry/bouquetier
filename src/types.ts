@@ -25,6 +25,7 @@ export type BloomOptions = {
   shape?: 'rect' | 'arch' | 'oval' | string
   flowers?: FlowerSpec[]
   palette?: string | string[]
+  greens?: 'garden' | 'sage' | 'forest' | 'olive' | string
   density?: number; wildness?: number; overlap?: number; reach?: number
   size?: number
   seed?: string

@@ -1,16 +1,17 @@
+import { GREEN_SETS } from './greens'
+
 export const STYLE_ID = 'bq-style'
 
 const FIXED: Record<string, string> = {
-  leaf: '#8a9a6c', sage: '#a3b08c', dark: '#5f6e48', stem: '#56603f',
-  euc: '#9cb0a2', eucl: '#bccabd', olive: '#98a68a', olived: '#77866b',
-  wire: '#6f7a5c', vein: '#76835a',
   ink: '#3a2430', cream: '#ffffff', shade: '#c4c7c0', dew: '#dfe6dc',
   gold: '#e5b34a', amber: '#c98a2b',
 }
 
-const fixedCss = Object.entries(FIXED)
-  .map(([n, hex]) => `.bq-${n}{fill:var(--bq-${n},${hex})}.bq-s-${n}{stroke:var(--bq-${n},${hex})}`)
-  .join('\n')
+// greens: the user's --bq-<n>, then the set's --bq-g-<n> (set on the root <g>), then garden
+const rule = (n: string, hex: string, fb: string) =>
+  `.bq-${n}{fill:var(--bq-${n},${fb}${hex}${fb && ')'})}.bq-s-${n}{stroke:var(--bq-${n},${fb}${hex}${fb && ')'})}`
+const fixedCss = Object.entries(FIXED).map(([n, hex]) => rule(n, hex, '')).join('\n') + '\n' +
+  Object.entries(GREEN_SETS.garden).map(([n, hex]) => rule(n, hex, `var(--bq-g-${n},`)).join('\n')
 
 // a flower with no colour (none given, a bad value) degrades to meadow's pink, not black
 export const TONE_CSS = `

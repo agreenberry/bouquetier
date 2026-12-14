@@ -51,6 +51,8 @@ export function renderGarden(g: Garden, meta: ArtMeta[], r: RenderOpts): { defs:
     else if (p.role === 'greenery' && p.z < 1) back += use
     else front += use
   }
+  const gv = g.options.greens
+  const gs = gv ? ` style="${Object.entries(gv).map(([k, v]) => `--bq-g-${k}:${esc(v)}`).join(';')}"` : ''
   const cls = r.animate ? ' class="bq-grow"' : ''
-  return { defs, body: `<g clip-path="url(#${id}-clip)"${cls}>${back}${stems}${beds}${front}</g>` }
+  return { defs, body: `<g clip-path="url(#${id}-clip)"${gs}${cls}>${back}${stems}${beds}${front}</g>` }
 }

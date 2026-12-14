@@ -41,3 +41,18 @@ test('bq-wait pauses growth inside <use>; removing it lets it run', async ({ pag
   await page.waitForTimeout(1500)
   expectClose(await read(), [149, 89, 106], 12)
 })
+
+const greenPage = (wrap: string) => `<!doctype html><html><head><style>body{margin:0}${TONE_CSS}</style></head><body>${wrap}
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><defs><symbol id="l" overflow="visible"><rect id="r" class="bq-leaf" width="10" height="10"/></symbol></defs>
+<g style="--bq-g-leaf:#3f7650"><use id="u" href="#l"/></g></svg>${wrap ? '</div>' : ''}</body></html>`
+
+test('a green set reaches a shape through <use> as an inherited custom property', async ({ page }) => {
+  await page.setContent(greenPage(''))
+  const png = PNG.sync.read(await page.screenshot({ scale: 'css' }))
+  expectClose([...png.data.subarray((5 * png.width + 5) * 4, (5 * png.width + 5) * 4 + 3)], [63, 118, 80], 2)
+})
+test('the user own --bq-leaf still wins over the set', async ({ page }) => {
+  await page.setContent(greenPage('<div style="--bq-leaf:#ff0000">'))
+  const png = PNG.sync.read(await page.screenshot({ scale: 'css' }))
+  expectClose([...png.data.subarray((5 * png.width + 5) * 4, (5 * png.width + 5) * 4 + 3)], [255, 0, 0], 2)
+})

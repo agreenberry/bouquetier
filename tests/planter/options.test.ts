@@ -1,6 +1,7 @@
 import { afterEach, vi } from 'vitest'
 import { resolveOptions, PALETTES } from '../../src/planter/options'
 import { META } from '../fixtures/meta'
+import { GREEN_SETS } from '../../src/greens'
 import { TONE_CSS } from '../../src/style'
 
 afterEach(() => vi.restoreAllMocks())
@@ -102,4 +103,15 @@ test('a missing colour degrades to a meadow pink, not black', () => {
 test('there is no sun option', () => {
   const r = resolveOptions({ sun: 'right' } as never, META)
   expect('sun' in r).toBe(false)
+})
+
+test('greens: garden by default, named sets, custom, and fallback', () => {
+  expect(resolveOptions({}, META).greens).toBeNull()
+  expect(resolveOptions({ greens: 'garden' }, META).greens).toBeNull()
+  expect(resolveOptions({ greens: 'forest' }, META).greens).toEqual(GREEN_SETS.forest)
+  expect(resolveOptions({ greens: 'olive' }, META).greens).toEqual(GREEN_SETS.olive) // the set, not CSS olive
+  expect(resolveOptions({ greens: '#4f7a3a' }, META).greens!.leaf).toBe('#4f7a3a')
+  const warn = vi.fn()
+  expect(resolveOptions({ greens: 'red;x:y' }, META, warn).greens).toBeNull()
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('greens'))
 })

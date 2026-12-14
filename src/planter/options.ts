@@ -1,11 +1,14 @@
 import { freshSeed } from '../rng'
+import { GREEN_SETS, greenVars, isColor, type GreenToken } from '../greens'
 import { shapeError } from './outline'
 import type { ArtMeta, BloomKind, BloomOptions, Corner, FillerKind, FlowerSpec, GreenKind, Kind } from '../types'
 
-export type Resolved = Required<Omit<BloomOptions, 'flowers' | 'palette' | 'corners' | 'edge'>> & {
+export type Resolved = Required<Omit<BloomOptions, 'flowers' | 'palette' | 'greens' | 'corners' | 'edge'>> & {
   corners: Corner[]
   edge: 'top' | 'right' | 'bottom' | 'left'
   palette: string[]
+  /** null: the garden set, already the CSS fallback */
+  greens: Record<GreenToken, string> | null
   mix: {
     blooms: { kind: BloomKind; color?: string; weight: number }[]
     greens: GreenKind[]
@@ -68,6 +71,14 @@ export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[], war
     else warn(`bouquetier: unknown palette "${pal}", using meadow`)
   }
 
+  let greenSet: Resolved['greens'] = null
+  const gr = opts.greens
+  if (gr !== undefined && gr !== 'garden') {
+    if (Object.hasOwn(GREEN_SETS, gr)) greenSet = GREEN_SETS[gr as keyof typeof GREEN_SETS]
+    else if (typeof gr === 'string' && isColor(gr.trim())) greenSet = greenVars(gr.trim())
+    else warn(`bouquetier: unknown greens "${gr}", using garden`)
+  }
+
   let shape = opts.shape ?? 'rect'
   const bad = shapeError(shape)
   if (bad) {
@@ -96,6 +107,7 @@ export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[], war
     edge: opts.edge ?? 'bottom',
     shape,
     palette,
+    greens: greenSet,
     density: clamp(opts.density ?? 0.5, 0, 1),
     wildness: clamp(opts.wildness ?? 0.4, 0, 1),
     overlap: Math.max(0, opts.overlap ?? 20),
