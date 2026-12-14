@@ -259,12 +259,15 @@ test('a failed art import is retried by the next bloom()', async () => {
 })
 
 test('two copies of the package on one page never share frame ids', async () => {
+  // two fresh module instances, each with its own counter starting at 1
   vi.resetModules()
-  const two = await import('../../src/bloom') // a fresh module instance: its own counter
-  expect(two.bloom).not.toBe(bloom)
-  two.__setLibraryLoader(async () => lib)
+  const one = await import('../../src/bloom')
+  vi.resetModules()
+  const two = await import('../../src/bloom')
+  expect(two.bloom).not.toBe(one.bloom)
+  one.__setLibraryLoader(async () => lib); two.__setLibraryLoader(async () => lib)
   const a = box(800, 500), b = box(800, 500)
-  bloom(a, { seed: 'c' }); two.bloom(b, { seed: 'c' }); await flush()
+  one.bloom(a, { seed: 'c' }); two.bloom(b, { seed: 'c' }); await flush()
   const ids = [...document.querySelectorAll('clipPath')].map((c) => c.id)
   expect(ids).toHaveLength(2); expect(new Set(ids).size).toBe(2)
 })
