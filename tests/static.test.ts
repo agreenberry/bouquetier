@@ -50,3 +50,14 @@ test('bleed widens the viewBox so the garland is inside it', () => {
   }
   expect(toSVG({ seed: 'st' }, size)).toContain('viewBox="0 0 800 500"')
 })
+
+// the greenery dial's element budgets, counted as scripts/measure.ts counts them: the frame's own DOM
+// (<svg>, <clipPath> and the body), not the shared symbols or the stylesheet
+test('greenery budgets: 1 stays within 440 elements, 0 within the default', () => {
+  const count = (svg: string) => (svg.replace(/<symbol\b[\s\S]*?<\/symbol>/g, '').replace(/<style>[\s\S]*?<\/style>/, '').match(/<(?:path|use|g|svg|clipPath)\b/g) ?? []).length
+  for (const seed of ['measure-4', 'measure-7']) { // the fullest frames at greenery 1 over measure's 20 seeds
+    const at = (o: { greenery?: number }) => count(toSVG({ seed, ...o }, { width: 800, height: 500 }))
+    expect(at({ greenery: 1 })).toBeLessThanOrEqual(440)
+    expect(at({ greenery: 0 })).toBeLessThanOrEqual(at({}))
+  }
+})

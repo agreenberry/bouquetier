@@ -71,7 +71,8 @@ bloom(el, {
 - Leaving out `flowers` gives a random wildflower mix with greenery and filler.
 - Listing only flowers still adds suitable greenery and filler, unless the list includes greenery or filler, in which case the list is taken as complete.
 - Palettes: `meadow`, `blush`, `dusk`, `sorbet` (exported as `PALETTES`), or your own array of colour strings (an unknown name, an empty array or non-string entries fall back to `meadow`, with a console warning).
-- Greens: `garden`, `sage`, `forest`, `olive` (exported as `GREEN_SETS`), or any CSS colour, from which all ten green shades are mixed. An unknown value falls back to `garden`, with a console warning.
+- Greens: `garden`, `sage`, `forest`, `olive` (exported as `GREEN_SETS`), or any CSS colour, from which all ten green shades are mixed. A set name wins over the CSS colour of the same name: `'olive'` is the olive set, not CSS `olive` (pass `'#808000'` for that). An unknown value falls back to `garden`, with a console warning.
+- `update()` changes only the options you pass, and ignores any set to `undefined`: `update({ greens: undefined })` keeps the current greens. To go back to a default, pass it (`update({ greens: 'garden' })`).
 - Each problem with the options (unknown palette or flowers, an unsupported `shape` path, which falls back to `rect`) is warned about once per `bloom()` call, not on every re-fit.
 - Flowers: cosmos, rose, peony, anemone, daisy, sweet pea, tulip, hyacinth, snapdragon; greenery: fern, eucalyptus, olive, sprig, grass, tendril; filler: baby's breath, queen anne's lace, larkspur, buds.
 - Defaults: `layout: 'frame'`, `shape: 'rect'`, `palette: 'meadow'`, `greens: 'garden'`, `greenery: 0.5`, `density: 0.5`, `wildness: 0.4`, `overlap: 20`, `reach: 110`, `grow: 'visible'`.
@@ -153,12 +154,14 @@ Measured with `npm run measure` (it always builds first, and exits 1 if a budget
 
 | What | Budget | Measured |
 |---|---|---|
-| Planter + `bloom` JS, minified and gzipped | 12.5 KB (original target 8 KB) | 13.32 KB (over: `npm run measure` fails) |
+| Planter + `bloom` JS, minified and gzipped | 12.5 KB (original target 8 KB) | 13.48 KB (over: `npm run measure` fails) |
 | Art library, minified and gzipped, loaded after the page | 80 KB | 75.29 KB |
 | One frame, 800x500 box, density 0.5: DOM elements | 400 | 388 (max 395 over 20 seeds) |
-| `plant()` time, median of 50 runs | 10 ms | 0.51 ms |
+| The same at `greenery: 1`: DOM elements, max over 20 seeds | 440 | 434 |
+| The same at `greenery: 0`: DOM elements, max over 20 seeds | the default's max | 328 (default max 395) |
+| `plant()` time, median of 50 runs | 10 ms | 0.47 ms |
 
-The original target for the planter and `bloom` JS was 8 KB gzipped. 8 KB is not reachable without removing features, so the enforced budget is 12.5 KB. The measured size was 12.16 KB; the last round of fixes (reach measured from the real art, growth that survives resizes, option validation, warnings once per frame) brought it to 12.71 KB, and the greens and greenery options to 13.32 KB, so the JS is currently 0.82 KB over its budget. Getting back under it, and toward 8 KB, is open work. The largest pieces are the garland planter, the outline walker and `bloom()` itself. The element count includes the frame `<svg>`, its `<clipPath>` and every path, use and group.
+The original target for the planter and `bloom` JS was 8 KB gzipped. 8 KB is not reachable without removing features, so the enforced budget is 12.5 KB. The measured size was 12.16 KB; the last round of fixes (reach measured from the real art, growth that survives resizes, option validation, warnings once per frame) brought it to 12.71 KB, and the greens and greenery options to 13.48 KB, so the JS is currently 0.98 KB over its budget. Getting back under it, and toward 8 KB, is open work. The largest pieces are the garland planter, the outline walker and `bloom()` itself. The element count includes the frame `<svg>`, its `<clipPath>` and every path, use and group.
 
 ## Development
 
