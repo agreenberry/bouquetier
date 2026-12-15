@@ -24,7 +24,7 @@ test('tulip is never drawn from above', () => expect(FLOWER_DRAWERS.tulip.views)
 test('views per kind', () => {
   const views = Object.fromEntries(Object.entries(FLOWER_DRAWERS).map(([k, d]) => [k, d.views]))
   expect(views).toEqual({
-    tulip: ['side', 'three'], rose: ['side', 'three', 'top'], peony: ['side', 'three', 'top'],
+    tulip: ['side'], rose: ['side', 'three', 'top'], peony: ['side', 'three', 'top'],
     cosmos: ['side', 'three', 'top'], anemone: ['side', 'three', 'top'], daisy: ['side', 'three', 'top'],
     'sweet pea': ['side', 'three', 'top'], hyacinth: ['one'], snapdragon: ['one'],
   })

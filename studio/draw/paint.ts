@@ -19,7 +19,7 @@ export const PG = (d: string, fill: Tone | Fixed, tr = '', op = 1): string =>
 export const G = (tr: string, inner: string, cls = ''): string =>
   `<g${tf(tr)}${cls ? ` class="${cls}"` : ''}>${inner}</g>`
 
-export const line = (d: string, w: number, stroke: Fixed, op = 1): string =>
+export const line = (d: string, w: number, stroke: Tone | Fixed, op = 1): string =>
   `<path d="${d}" class="bq-s-${stroke}" fill="none" stroke-width="${w}" stroke-linecap="round"${op < 1 ? ` stroke-opacity="${op}"` : ''}/>`
 
 export const dot = (x: number, y: number, r: number, fill: Tone | Fixed, op = 0.9): string =>

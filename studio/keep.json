@@ -16,21 +16,6 @@
       "seed": "tulip-side-3"
     },
     {
-      "kind": "tulip",
-      "view": "three",
-      "seed": "tulip-three-1"
-    },
-    {
-      "kind": "tulip",
-      "view": "three",
-      "seed": "tulip-three-2"
-    },
-    {
-      "kind": "tulip",
-      "view": "three",
-      "seed": "tulip-three-3"
-    },
-    {
       "kind": "rose",
       "view": "side",
       "seed": "rose-side-1"

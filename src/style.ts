@@ -20,6 +20,7 @@ export const TONE_CSS = `
 .bq-m{fill:color-mix(in oklab,var(--bq-c,#e2a0a8),#4a2634 18%)}
 .bq-d{fill:color-mix(in oklab,var(--bq-c,#e2a0a8),#4a2634 45%)}
 .bq-v{fill:color-mix(in oklab,var(--bq-c,#e2a0a8),white 72%)}
+.bq-s-d{stroke:color-mix(in oklab,var(--bq-c,#e2a0a8),#4a2634 45%)}
 ${fixedCss}
 .bq-gap{stroke:var(--bq-paper,#fff);stroke-width:var(--bq-gap,.35px);stroke-linejoin:round}
 `

@@ -80,25 +80,27 @@ function whorled(rng: Rng, view: View, cam: Cam, whorls: Whorl[], centre: string
 /* ---------- tulip ---------- */
 
 /**
- * A goblet of broad tepals with rounded points. From the side: a back tepal peeking between two
- * flaring ones, the front tepal over all. Tipped toward us (`three`): the same cup, its rim lowered
- * to show the dark opening and the inner tepals' tips standing inside it.
+ * A plain goblet: one broad front tepal with a pointed tip, a tepal either side flaring a little at
+ * its point, and the back tepals' tips showing between them. Shape first, no extra washes; a thin
+ * darker line round the front tepal and the outer edges keeps the cup readable. Drawn only from the
+ * side: tipped toward us a tulip still reads as the same cup, so a second view only costs bytes.
  */
-function tulip(rng: Rng, view: View): string {
-  const sx = rng.range(0.92, 1.06), o = rng.range(0, 1) // o: how far the tips have opened
-  const three = view === 'three', k = three ? 0.8 : 1 // the near rim drops as the cup tips toward us
-  const Y = (pts: Pt[]): Pt[] => pts.map(([x, y]) => [x, y < -30 ? -30 + (y + 30) * k : y])
-  let s = ''
-  // back tepals' tips, behind the opening
-  s += P(S(rng, [[-9, -33], [-8, -44], [-2, -49], [4, -47], [9, -42], [9, -33]], 0.5, sx), 'm', 0.9)
-  if (three) {
-    s += P(S(rng, [[-15, -38], [-12, -44], [-4, -46.5], [4, -46.5], [12, -44], [15, -38], [8, -36], [0, -35.5], [-8, -36]], 0.4, sx), 'd', 0.55)
-    s += P(S(rng, [[-6, -39], [-4, -45], [0, -46], [3, -44], [2, -39]], 0.3, sx), 'b', 0.8) // an inner tepal's tip
-  }
-  s += P(S(rng, Y([[-1, -2], [-8, -6], [-14, -15], [-16, -27], [-17 - 3 * o, -37], [-20 - 4 * o, -44], [-16 - 3 * o, -47], [-10, -43], [-5, -34], [-2, -20]]), 0.6, sx), 'b', 0.83)
-  s += P(S(rng, Y([[1, -2], [8, -6], [14, -14], [16, -26], [17 + 3 * o, -36], [19 + 4 * o, -43], [15 + 3 * o, -46], [9, -42], [5, -33], [2, -19]]), 1, sx), 'm', 0.96)
-  s += P(S(rng, Y([[0, -1], [-7, -5], [-11, -15], [-12, -28], [-10, -38], [-5, -44], [0, -46], [5, -44], [10, -38], [12, -27], [11, -14], [7, -5]]), 1, sx), 'b', 0.97)
-  s += P(S(rng, Y([[3, -6], [7, -14], [8, -27], [6, -38], [2, -42], [4, -30], [3, -16]]), 0.4, sx), 'l', 0.45) // light down the front tepal
+function tulip(rng: Rng, _view: View): string {
+  const sx = rng.range(0.9, 1.05), o = rng.range(0, 1) // o: how far the side tips have opened
+  const j = (n: number) => f(n + rng.range(-0.6, 0.6))
+  const C = (...n: number[]) => `C${j(n[0] * sx)} ${j(n[1])} ${j(n[2] * sx)} ${j(n[3])} ${f(n[4] * sx)} ${f(n[5])}`
+  const tx = 13.5 + 3.5 * o, ty = -45 + 2 * o // the side tips
+  // back tepals: two tips in the notches between the front tip and the side tips
+  const back = `M${f(-9 * sx)} -28` + C(-9, -36, -8, -40, -6.5, -45) + C(-4.5, -41, -2, -38, 0, -37) +
+    C(2, -38, 4.5, -41, 6.5, -45) + C(8, -40, 9, -36, 9, -28) + 'Z'
+  const side = (s: 1 | -1) => `M0 0` + C(10 * s, 0, 18.5 * s, -8, 18.5 * s, -21) + C(18.5 * s, -32, (tx + 1) * s, -39, tx * s, ty) +
+    C((tx - 3) * s, -40, 7 * s, -33, 5 * s, -21) + C(4 * s, -11, 2 * s, -3, 0, 0) + 'Z'
+  const frontL = `M0 1` + C(-8, 1, -11, -9, -11, -21) + C(-11, -33, -6, -41, 0, -47)
+  const frontR = C(6, -41, 11, -33, 11, -21) + C(11, -9, 8, 1, 0, 1)
+  let s = P(back, 'd', 0.75) + PG(side(-1), 'l') + PG(side(1), 'm') + PG(frontL + frontR + 'Z', 'b')
+  // the outline: the front tepal's edges, and each side tepal's outer edge
+  const outer = (s: 1 | -1) => `M0 0` + C(10 * s, 0, 18.5 * s, -8, 18.5 * s, -21) + C(18.5 * s, -32, (tx + 1) * s, -39, tx * s, ty)
+  s += line(frontL + frontR + outer(-1) + outer(1), 0.7, 'd', 0.55)
   return G(`rotate(${f(rng.range(-5, 5))}) scale(.8)`, s)
 }
 
@@ -375,7 +377,7 @@ type Drawer = { views: View[]; draw(rng: Rng, view: View): Drawn }
 const faces = (fn: (rng: Rng, view: View) => string): Drawer => ({ views: ['side', 'three', 'top'], draw: (rng, view) => ({ svg: fn(rng, view) }) })
 
 export const FLOWER_DRAWERS: Record<BloomKind, Drawer> = {
-  tulip: { views: ['side', 'three'], draw: (rng, view) => ({ svg: tulip(rng, view) }) },
+  tulip: { views: ['side'], draw: (rng, view) => ({ svg: tulip(rng, view) }) },
   rose: faces(rose),
   peony: faces(peony),
   cosmos: faces(cosmos),

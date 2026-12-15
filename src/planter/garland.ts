@@ -140,7 +140,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     let mirror = false
     if (role === 'bloom') {
       const view: View = SPIKES.has(dr.kind) ? 'one' : len < 20 ? (rng.chance(.6) ? 'top' : 'three') : rng.pick<View>(['side', 'three', 'three'])
-      art = variant(dr.kind, dr.kind === 'tulip' && view === 'top' ? 'three' : view)
+      art = variant(dr.kind, dr.kind === 'tulip' && view === 'top' ? 'side' : view)
     } else if (whole) {
       // greenery and whole-piece filler: the drawn variant whose length best fits, stretched a little
       const want = len / o.size
