@@ -36,6 +36,7 @@
     <label>greenery <input type="range" name="greenery" min="0" max="1" step="0.05" value="0.5" /><output></output></label>
     <label>reach <input type="range" name="reach" min="20" max="240" step="5" value="110" /><output></output></label>
     <label>overlap <input type="range" name="overlap" min="0" max="32" step="1" value="20" /><output></output></label>
+    <label>symmetric crescent <input type="checkbox" name="symmetric" /></label>
     <label>palette
       <select name="palette"><option>meadow</option><option>blush</option><option>dusk</option><option>sorbet</option><option>custom</option></select>
     </label>
@@ -52,7 +53,7 @@
     <section class="card" id="card-frame"><h2>Frame</h2><p>A garland all the way round, heavier at the corners, climbing the sides and over the top. The words inside are never covered.</p></section>
     <section class="card" id="card-corners"><h2>Corners</h2><p>Two opposite corners get a knot of the largest blooms, with greenery fanning behind and tapering along both edges.</p></section>
     <section class="card" id="card-edge"><h2>Edge</h2><p>One side only, meadow-style: a low hedge of flowers along the bottom, with a few tall stems standing up out of it.</p></section>
-    <section class="card" id="card-crescent"><h2>Crescent</h2><p>Two mirrored arcs on the left and right, like a wreath held open at the top and bottom.</p></section>
+    <section class="card" id="card-crescent"><h2>Crescent</h2><p>Two arcs on the left and right, like a wreath held open at the top and bottom. Each grows on its own unless symmetric is ticked.</p></section>
   </main>
   <footer>Move the sliders to update every card live. Reload for a different garden.</footer>
   <script type="module" src="./main.ts"></script>

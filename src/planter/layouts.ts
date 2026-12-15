@@ -73,8 +73,8 @@ export function layoutSpecs(o: Resolved, outline: Outline): GarlandSpec[] {
       const length = (len / 2) * .8
       return { corner: s, normals: [outline.at(s).normal], arms: [{ dir: 1 as const, length }, { dir: -1 as const, length }], t0: 0, knot: 1 }
     }
-    // symmetric shapes plant the left side only; plant() mirrors it
-    return MIRRORED.has(o.shape) ? [one('left')] : [one('left'), one('right')]
+    // each side grows on its own; asked to be symmetric, a symmetric shape plants the left only and plant() mirrors it
+    return o.symmetric && MIRRORED.has(o.shape) ? [one('left')] : [one('left'), one('right')]
   }
 
   // frame

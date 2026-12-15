@@ -247,3 +247,13 @@ test('no stemless bloom lies alone: each overlaps a bed, greenery or a stemmed p
     }
   }
 })
+
+test('at a sharp corner the knot blooms grow out diagonally, off a short diagonal baseline', () => {
+  const diag = Math.atan2(br.normals.reduce((t, n) => t + Math.sin(n * D), 0), br.normals.reduce((t, n) => t + Math.cos(n * D), 0)) / D
+  for (const seed of ['a', 'b', 'c']) {
+    const knot = plantOne(seed, {}).filter(p => p.group === 'knot' && p.role === 'bloom')
+    expect(knot.length).toBeGreaterThan(2)
+    // straight out (within STRAY) from the diagonal, give or take a little push for overlap
+    for (const p of knot) expect(Math.abs(((p.dir - diag + 540) % 360) - 180)).toBeLessThanOrEqual(25)
+  }
+})

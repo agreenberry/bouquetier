@@ -22,6 +22,7 @@ export type BloomOptions = {
   layout?: 'frame' | 'corners' | 'edge' | 'crescent'
   corners?: Corner[]
   edge?: 'top' | 'right' | 'bottom' | 'left'
+  symmetric?: boolean             // crescent: mirror the left arc onto the right (symmetric shapes only)
   shape?: 'rect' | 'arch' | 'oval' | string
   flowers?: FlowerSpec[]
   palette?: string | string[]

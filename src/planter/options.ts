@@ -106,6 +106,7 @@ export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[], war
     layout: opts.layout ?? 'frame',
     corners: opts.corners ?? ['tl', 'br'],
     edge: opts.edge ?? 'bottom',
+    symmetric: opts.symmetric ?? false,
     shape,
     palette,
     greens: greenSet,

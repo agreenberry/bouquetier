@@ -25,6 +25,7 @@ function dials(): BloomOptions {
   const greens = field('greens').value
   return {
     density: num('density'), wildness: num('wildness'), greenery: num('greenery'), reach: num('reach'), overlap: num('overlap'),
+    symmetric: (field('symmetric') as HTMLInputElement).checked,
     palette: palette === 'custom'
       ? [...paletteColors.querySelectorAll('input')].map((i) => i.value)
       : palette,

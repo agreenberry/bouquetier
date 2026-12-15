@@ -28,7 +28,7 @@ export function plant(options: BloomOptions | undefined, size: Size, meta: ArtMe
   if (!(size.width > 0) || !(size.height > 0)) return { pieces: [], outline, options: o, size }
   const rng = rngFrom(o.seed)
   let pieces: Piece[] = []
-  const mirror = o.layout === 'crescent' && MIRRORED.has(o.shape)
+  const mirror = o.layout === 'crescent' && o.symmetric && MIRRORED.has(o.shape)
   for (const spec of layoutSpecs(o, outline)) pieces.push(...garland(rng, spec, outline, o, meta))
   if (mirror) {
     pieces = pieces.concat(pieces.map((p) => mirrored(p, outline, size.width)))

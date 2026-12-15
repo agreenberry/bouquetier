@@ -305,11 +305,19 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
 
   // the knot: the fullest blooms, greenery fanning behind, a bed of leaves under it all
   const knotBlooms = Math.round((3 + Math.round(3 * o.density)) * spec.knot)
+  // A sharp corner gets a short diagonal baseline cutting across it, and the knot's blooms grow straight out of
+  // that (diagonally), so a few flowers lean out of the corner while the arms grow straight off their edges.
+  const sharp = spec.normals.length > 1 && Math.abs(turnTo(spec.normals[0], spec.normals[1])) >= 30
   for (let k = 0; k < knotBlooms && knotMix.length; k++) {
     const b = weighted(knotMix), color = colorFor(b.kind, b.color)
-    const [cx, cy] = inward(rng.range(-o.overlap * .5, 12)), a = (diag + rng.range(-80, 80)) * D, r = rng.range(0, 26)
-    const gn = diag + rng.range(-60, 60) * .9 // the knot fans: each piece leans its own way off the diagonal (sketch :668, :672, pulled .9 at :663)
-    add({ kind: b.kind, color, spot: { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }, len: rng.range(4, 22), scale: rng.range(.95, 1.15), z: 2 + rng.r(), delay: spec.t0 + rng.range(0, .3), group: 'knot', gn, normals: spec.normals, u: 0 })
+    const common = { kind: b.kind, color, len: rng.range(4, 22), scale: rng.range(.95, 1.15), z: 2 + rng.r(), delay: spec.t0 + rng.range(0, .3), group: 'knot' as const, u: 0 }
+    if (sharp) {
+      const [cx, cy] = inward(rng.range(-o.overlap * .5, 2)), t = rng.range(-22, 22) * o.size, px = -Math.sin(diag * D), py = Math.cos(diag * D)
+      add({ ...common, spot: { x: cx + px * t, y: cy + py * t }, gn: diag, normals: [diag] })
+    } else {
+      const [cx, cy] = inward(rng.range(-o.overlap * .5, 12)), a = (diag + rng.range(-80, 80)) * D, r = rng.range(0, 26)
+      add({ ...common, spot: { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }, gn: diag + rng.range(-60, 60) * .9, normals: spec.normals })
+    }
   }
   for (let k = 0; k < Math.round((2 + 3 * o.density) * gm) && o.mix.greens.length; k++) {
     const kind = rng.pick(o.mix.greens), [cx, cy] = inward(rng.range(-4, 10)), gn = diag + rng.range(-85, 85) * .9

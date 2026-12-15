@@ -9,7 +9,7 @@ afterEach(() => vi.restoreAllMocks())
 test('defaults', () =>
   expect(resolveOptions({}, META)).toMatchObject({
     layout: 'frame', shape: 'rect', density: 0.5, wildness: 0.4, overlap: 20, reach: 110, size: 1, grow: 'visible',
-    corners: ['tl', 'br'], edge: 'bottom',
+    corners: ['tl', 'br'], edge: 'bottom', symmetric: false,
   }))
 test('default mix weights spikes at half', () => {
   const m = resolveOptions({}, META).mix

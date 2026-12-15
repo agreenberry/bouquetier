@@ -24,8 +24,15 @@ test('edge layout stays on its edge', () => {
   expect(g.pieces.length).toBeGreaterThan(0)
   expect(g.pieces.every(p => p.y > 400)).toBe(true)
 })
-test('crescent is mirrored', () => {
+test('crescent grows each side on its own by default', () => {
   const g = plant({ seed: 'm', layout: 'crescent' }, SIZE, META)
+  const left = g.pieces.filter(p => p.x < 400), right = g.pieces.filter(p => p.x > 400)
+  expect(left.length).toBeGreaterThan(0); expect(right.length).toBeGreaterThan(0)
+  const mirrorOf = new Set(left.map(p => `${p.art} ${(800 - p.x).toFixed(1)} ${p.y.toFixed(1)}`))
+  expect(right.filter(p => mirrorOf.has(`${p.art} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)).length).toBeLessThan(right.length / 4)
+})
+test('symmetric: true mirrors the crescent', () => {
+  const g = plant({ seed: 'm', layout: 'crescent', symmetric: true }, SIZE, META)
   const left = g.pieces.filter(p => p.x < 400).length, right = g.pieces.filter(p => p.x > 400).length
   expect(left).toBeGreaterThan(0)
   expect(left).toBe(right)
@@ -58,7 +65,7 @@ test('first-listed corner is heavier', () => {
   expect(tr).toBeGreaterThan(bl)
 })
 test('crescent mirrors are consistent', () => {
-  const g = plant({ seed: 'm', layout: 'crescent' }, SIZE, META)
+  const g = plant({ seed: 'm', layout: 'crescent', symmetric: true }, SIZE, META)
   for (const p of g.pieces) {
     const pt = g.outline.at(p.anchor.s), n = pt.normal * Math.PI / 180
     expect(pt.x + Math.cos(n) * p.anchor.lateral).toBeCloseTo(p.x, 0)

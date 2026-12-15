@@ -49,6 +49,7 @@ bloom(el, {
   layout: 'frame',          // 'frame' | 'corners' | 'edge' | 'crescent'
   corners: ['tl', 'br'],    // for 'corners'
   edge: 'bottom',           // for 'edge'
+  symmetric: false,         // for 'crescent': true mirrors the left arc onto the right (rect, oval and arch)
   shape: 'rect',            // 'rect' | 'arch' | 'oval' | an SVG path string, fitted to the element's box
   flowers: [                // what grows; strings or { kind, color }
     { kind: 'tulip', color: '#d98a7a' }, 'cosmos', 'larkspur', 'fern',
@@ -75,7 +76,7 @@ bloom(el, {
 - `update()` changes only the options you pass, and ignores any set to `undefined`: `update({ greens: undefined })` keeps the current greens. To go back to a default, pass it (`update({ greens: 'garden' })`).
 - Each problem with the options (unknown palette or flowers, an unsupported `shape` path, which falls back to `rect`) is warned about once per `bloom()` call, not on every re-fit.
 - Flowers: cosmos, rose, peony, anemone, daisy, sweet pea, tulip, hyacinth, snapdragon; greenery: fern, eucalyptus, olive, sprig, grass, tendril; filler: baby's breath, queen anne's lace, larkspur, buds.
-- Defaults: `layout: 'frame'`, `shape: 'rect'`, `palette: 'meadow'`, `greens: 'garden'`, `greenery: 0.5`, `density: 0.5`, `wildness: 0.4`, `overlap: 20`, `reach: 110`, `grow: 'visible'`.
+- Defaults: `layout: 'frame'`, `shape: 'rect'`, `palette: 'meadow'`, `greens: 'garden'`, `greenery: 0.5`, `density: 0.5`, `wildness: 0.4`, `overlap: 20`, `reach: 110`, `symmetric: false`, `grow: 'visible'`.
 
 ## `toSVG(options, size, opts?)`
 
