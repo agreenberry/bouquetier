@@ -1,4 +1,4 @@
-import type { Piece } from '../types'
+import type { Piece } from '../types.js'
 
 const D = Math.PI / 180
 const f = (n: number) => String(+n.toFixed(1))

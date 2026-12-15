@@ -1,6 +1,6 @@
-import type { ArtMeta, Piece } from '../types'
-import type { Garden } from './plant'
-import { stemAt, stemCurve, stemPath } from './stem'
+import type { ArtMeta, Piece } from '../types.js'
+import type { Garden } from './plant.js'
+import { stemAt, stemCurve, stemPath } from './stem.js'
 
 /** `shift`: seconds of growth already played, so a redraw mid-growth carries on instead of starting over. */
 export type RenderOpts = { id: string; animate: boolean; shift?: number }

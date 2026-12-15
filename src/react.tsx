@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import { bloom, type BloomHandle } from './bloom'
-import type { BloomOptions } from './types'
+import { bloom, type BloomHandle } from './bloom.js'
+import type { BloomOptions } from './types.js'
 
 export type BloomProps = BloomOptions & {
   as?: keyof React.JSX.IntrinsicElements

@@ -1,10 +1,10 @@
-import type { ArtMeta, BloomKind, Piece, View } from '../types'
-import { rngFrom, type Rng } from '../rng'
-import type { Outline } from './outline'
-import type { Resolved } from './options'
-import { clampOut, curlsRight, droops, habit, MIN_OUT, outBy, turnTo } from './directions'
-import { stemAt, stemCurve } from './stem'
-import { artCorners, artDisc, artRim, stemmed } from './art'
+import type { ArtMeta, BloomKind, Piece, View } from '../types.js'
+import { rngFrom, type Rng } from '../rng.js'
+import type { Outline } from './outline.js'
+import type { Resolved } from './options.js'
+import { clampOut, curlsRight, droops, habit, MIN_OUT, outBy, turnTo } from './directions.js'
+import { stemAt, stemCurve } from './stem.js'
+import { artCorners, artDisc, artRim, stemmed } from './art.js'
 
 /** One garland: a knot at `corner` (outline s) and arms walking the outline from it. */
 export type GarlandSpec = { corner: number /* outline s */; normals: number[]; arms: { dir: 1 | -1; length: number }[]; t0: number; knot: number /* knot size multiplier, 1 = normal */ }

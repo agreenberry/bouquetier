@@ -1,5 +1,5 @@
-import type { ArtMeta, Piece } from '../types'
-import { stemCurve } from './stem'
+import type { ArtMeta, Piece } from '../types.js'
+import { stemCurve } from './stem.js'
 
 const D = Math.PI / 180
 type Pt = [number, number]

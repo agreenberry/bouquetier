@@ -1,9 +1,9 @@
-import { rngFrom } from '../rng'
-import type { ArtMeta, BloomOptions, Piece, Size } from '../types'
-import { garland } from './garland'
-import { layoutSpecs, MIRRORED } from './layouts'
-import { resolveOptions, type Resolved, type Warn } from './options'
-import { outlineFor, type Outline } from './outline'
+import { rngFrom } from '../rng.js'
+import type { ArtMeta, BloomOptions, Piece, Size } from '../types.js'
+import { garland } from './garland.js'
+import { layoutSpecs, MIRRORED } from './layouts.js'
+import { resolveOptions, type Resolved, type Warn } from './options.js'
+import { outlineFor, type Outline } from './outline.js'
 
 export type Garden = { pieces: Piece[]; outline: Outline; options: Resolved; size: Size }
 

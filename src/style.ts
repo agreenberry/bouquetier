@@ -1,4 +1,4 @@
-import { GREEN_SETS } from './greens'
+import { GREEN_SETS } from './greens.js'
 
 const FIXED: Record<string, string> = {
   ink: '#3a2430', cream: '#ffffff', shade: '#c4c7c0', dew: '#dfe6dc',

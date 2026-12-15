@@ -1,4 +1,4 @@
-import type { BloomOptions, Corner, Size } from '../types'
+import type { BloomOptions, Corner, Size } from '../types.js'
 
 export type OutlinePoint = { x: number; y: number; normal: number; along: number }
 export type Outline = {

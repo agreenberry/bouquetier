@@ -2,7 +2,7 @@
 
 Watercolour wildflower frames that grow around any box. Every garden is planted at random from a small set of shared shapes, so a frame costs a few hundred DOM elements and no images. It is a decoration, and it should never be the heaviest thing on the page.
 
-Live demo: <https://agreenberry.github.io/bouquetier/>
+Playground, examples and every flower: <https://agreenberry.github.io/bouquetier/>
 
 - Four layouts: `frame`, `corners`, `edge`, `crescent`.
 - The flowers spill over the box's border and padding but never cover its content.
@@ -12,16 +12,30 @@ Live demo: <https://agreenberry.github.io/bouquetier/>
 
 ## Install
 
-bouquetier v2 is not on npm yet. Build it locally, pack it, and install the tarball:
-
 ```sh
-cd bouquetier && npm install && npm run build && npm pack   # writes bouquetier-0.2.0.tgz (dist/ only)
-cd ../your-project && npm install ../bouquetier/bouquetier-0.2.0.tgz
+npm install bouquetier
 ```
 
-Don't install the folder itself (`npm install ../bouquetier` or `"file:../bouquetier"`): npm links it, so your bundler resolves `react` from `bouquetier/node_modules` and the page gets two Reacts ("Invalid hook call" from `<Bloom>`). If you do link it on purpose, tell the bundler to use one copy, for example `resolve: { dedupe: ['react'] }` in Vite.
+ESM only. `react` (19) is an optional peer dependency, needed only for `bouquetier/react`. Works with any bundler (Vite, webpack, Next.js, ...) and with TypeScript's `bundler` or `nodenext` module resolution.
 
-ESM only. `react` (19) is an optional peer dependency, needed only for `bouquetier/react`.
+```ts
+import { bloom } from 'bouquetier'
+
+bloom(document.querySelector('.card')!)
+```
+
+That's the whole setup: no stylesheet to import, no images to serve. The art is fetched by the bundler as a separate chunk the first time a frame is planted.
+
+### Working on bouquetier alongside your project
+
+To try unreleased changes in another project, pack a tarball rather than installing the folder:
+
+```sh
+cd bouquetier && npm run build && npm pack   # writes bouquetier-<version>.tgz (dist/ only)
+cd ../your-project && npm install ../bouquetier/bouquetier-<version>.tgz
+```
+
+Installing the folder itself (`npm install ../bouquetier` or `"file:../bouquetier"`) links it, so your bundler resolves `react` from `bouquetier/node_modules` and the page gets two Reacts ("Invalid hook call" from `<Bloom>`). If you do link it on purpose, tell the bundler to use one copy, for example `resolve: { dedupe: ['react'] }` in Vite.
 
 ## `bloom(el, options?)`
 
@@ -187,3 +201,15 @@ npm run bake     # turn studio/keep.json into src/art/library.ts, the symbol she
 ```
 
 A flower that doesn't read well yet stays out of the baked library; the studio is where it keeps improving.
+
+### Releasing
+
+```sh
+npm version minor        # or patch: bumps package.json, commits and tags
+npm publish              # runs the tests and the build first (prepublishOnly)
+git push --follow-tags   # the docs site redeploys from main
+```
+
+## License
+
+MIT

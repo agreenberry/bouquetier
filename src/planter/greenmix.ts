@@ -1,4 +1,4 @@
-import type { GreenToken } from '../greens'
+import type { GreenToken } from '../greens.js'
 
 // custom green: each token is the colour mixed with `mixer` by `pct`%
 const RECIPE: Record<Exclude<GreenToken, 'leaf'>, [string, number]> = {

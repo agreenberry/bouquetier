@@ -1,7 +1,7 @@
-import type { Corner } from '../types'
-import type { GarlandSpec } from './garland'
-import type { Resolved } from './options'
-import type { Outline } from './outline'
+import type { Corner } from '../types.js'
+import type { GarlandSpec } from './garland.js'
+import type { Resolved } from './options.js'
+import type { Outline } from './outline.js'
 
 type Spot = { s: number; normals: number[] }
 export const MIRRORED: ReadonlySet<string> = new Set(['rect', 'oval', 'arch'])

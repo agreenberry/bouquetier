@@ -1,9 +1,9 @@
-import { freshSeed } from '../rng'
-import { PALETTES } from '../palettes'
-import { GREEN_SETS, type GreenToken } from '../greens'
-import { greenVars, isColor } from './greenmix'
-import { shapeError } from './outline'
-import type { ArtMeta, BloomKind, BloomOptions, Corner, FillerKind, FlowerSpec, GreenKind, Kind } from '../types'
+import { freshSeed } from '../rng.js'
+import { PALETTES } from '../palettes.js'
+import { GREEN_SETS, type GreenToken } from '../greens.js'
+import { greenVars, isColor } from './greenmix.js'
+import { shapeError } from './outline.js'
+import type { ArtMeta, BloomKind, BloomOptions, Corner, FillerKind, FlowerSpec, GreenKind, Kind } from '../types.js'
 
 export type Resolved = Required<Omit<BloomOptions, 'flowers' | 'palette' | 'greens' | 'corners' | 'edge'>> & {
   corners: Corner[]

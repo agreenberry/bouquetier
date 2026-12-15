@@ -1,9 +1,29 @@
 {
   "name": "bouquetier",
-  "private": true,
   "version": "0.2.0",
   "type": "module",
   "description": "Watercolour wildflower frames that grow around any box.",
+  "keywords": [
+    "flowers",
+    "floral",
+    "frame",
+    "border",
+    "decoration",
+    "watercolour",
+    "svg",
+    "generative",
+    "react"
+  ],
+  "license": "MIT",
+  "author": "Amanda Brown",
+  "homepage": "https://agreenberry.github.io/bouquetier/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agreenberry/bouquetier.git"
+  },
+  "bugs": {
+    "url": "https://github.com/agreenberry/bouquetier/issues"
+  },
   "files": [
     "dist"
   ],
@@ -37,7 +57,8 @@
     "build": "vite build && tsc -p tsconfig.lib.json",
     "build:demo": "vite build --config vite.demo.config.ts",
     "measure": "tsx scripts/measure.ts",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "prepublishOnly": "npm test && npm run build"
   },
   "devDependencies": {
     "@playwright/test": "^1.50.0",

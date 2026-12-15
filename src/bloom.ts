@@ -1,12 +1,12 @@
-import type { BloomOptions, Library, Piece, Size } from './types'
-import type { Garden } from './planter/plant'
+import type { BloomOptions, Library, Piece, Size } from './types.js'
+import type { Garden } from './planter/plant.js'
 
-type Engine = typeof import('./engine')
+type Engine = typeof import('./engine.js')
 
 export type BloomHandle = { regrow(): void; update(options: BloomOptions): void; destroy(): void }
 
 type Loader = () => Promise<{ library: Library }>
-let loader: Loader = () => import('./art/library')
+let loader: Loader = () => import('./art/library.js')
 let loaded: Promise<Library | null> | undefined
 // the planter and renderer, which arrive with the art (see loadLibrary)
 let E: Engine
@@ -36,7 +36,7 @@ function loadLibrary(): Promise<Library | null> {
   // a failed import is forgotten, so the next bloom() tries again
   // the planter (with the custom-shape parser and the stylesheet) rides along with the art: none of it is
   // needed until the first frame is planted
-  return (loaded ??= Promise.all([Promise.resolve().then(loader), import('./engine')])
+  return (loaded ??= Promise.all([Promise.resolve().then(loader), import('./engine.js')])
     .then(([m, e]) => { E = e; return m.library })
     .catch((e) => { warn(e); loaded = undefined; return null }))
 }

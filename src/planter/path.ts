@@ -1,5 +1,5 @@
-import type { Corner, Size } from '../types'
-import { build, f, STEP, type CornerSpec, type Outline, type Pt } from './outline'
+import type { Corner, Size } from '../types.js'
+import { build, f, STEP, type CornerSpec, type Outline, type Pt } from './outline.js'
 
 // The custom-shape parser: kept out of the main script and loaded with the art, since few pages use it.
 class Unsupported extends Error {}

@@ -1,5 +1,5 @@
-import type { Role } from '../types'
-import type { Rng } from '../rng'
+import type { Role } from '../types.js'
+import type { Rng } from '../rng.js'
 
 const D = Math.PI / 180
 

@@ -1,11 +1,11 @@
-import type { BloomOptions, Size } from './types'
-import { library } from './art/library'
-import { freshSeed } from './rng'
-import { plant } from './planter/plant'
-import { renderGarden } from './planter/render'
-import { setCustom } from './planter/outline'
-import { custom } from './planter/path'
-import { GROW_CSS, TONE_CSS } from './style'
+import type { BloomOptions, Size } from './types.js'
+import { library } from './art/library.js'
+import { freshSeed } from './rng.js'
+import { plant } from './planter/plant.js'
+import { renderGarden } from './planter/render.js'
+import { setCustom } from './planter/outline.js'
+import { custom } from './planter/path.js'
+import { GROW_CSS, TONE_CSS } from './style.js'
 
 setCustom(custom)
 
