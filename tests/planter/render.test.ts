@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { META } from '../fixtures/meta'
 import { library } from '../../src/art/library'
 import { plant } from '../../src/planter/plant'
+import { layoutSpecs } from '../../src/planter/layouts'
 import { stemCurve } from '../../src/planter/stem'
 import { renderGarden } from '../../src/planter/render'
 import { TONE_CSS } from '../../src/style'
@@ -83,16 +84,25 @@ describe('renderGarden', () => {
 describe('leaf bed overlap', () => {
   for (const size of [0.5, 1, 2]) {
     test(`neighbouring arm beds overlap by ~15% (anchor.s projection tolerance 3%) at size ${size}`, () => {
-      for (const seed of ['a', 'b', 'c', 'r']) {
+      for (const seed of ['a', 'b', 'c', 'r', 'w8', 'w130']) {
         const gd = plant({ seed, size }, { width: 800, height: 500 }, library.meta)
         const w = (p: { art: string; scale: number }) => library.meta.find((m) => m.id === p.art)!.box[2] * p.scale
-        const beds = gd.pieces.filter((p) => p.role === 'bed').sort((a, b) => a.anchor.s - b.anchor.s)
+        // pairs along one arm only: a knot's beds (group 'knot') sit under its corner at random, and the far ends of two
+        // arms face each other across the bare middle of a side, so neither is spaced like the arm's own beds
+        const L = gd.outline.length
+        const arms = layoutSpecs(gd.options, gd.outline).flatMap((sp) => sp.arms.map((a) => ({ c: sp.corner, ...a })))
+        const along = (s: number, a: (typeof arms)[number]) => ((((s - a.c) * a.dir) % L) + L) % L
         let pairs = 0
-        for (let i = 1; i < beds.length; i++) {
-          const ds = beds[i].anchor.s - beds[i - 1].anchor.s
-          if (ds < 40 * size - 0.01 || ds > 52 * size + 0.01) continue
-          pairs++
-          expect(Math.max(w(beds[i - 1]), w(beds[i]))).toBeGreaterThanOrEqual(ds * 1.15 * 0.97)
+        for (const arm of arms) {
+          const beds = gd.pieces
+            .filter((p) => p.role === 'bed' && p.group === 'bed' && along(p.anchor.s, arm) < arm.length + 20 + 1)
+            .sort((a, b) => along(a.anchor.s, arm) - along(b.anchor.s, arm))
+          for (let i = 1; i < beds.length; i++) {
+            const ds = along(beds[i].anchor.s, arm) - along(beds[i - 1].anchor.s, arm)
+            if (ds < 40 * size - 0.01 || ds > 52 * size + 0.01) continue
+            pairs++
+            expect(Math.max(w(beds[i - 1]), w(beds[i]))).toBeGreaterThanOrEqual(ds * 1.15 * 0.97)
+          }
         }
         expect(pairs).toBeGreaterThan(5)
       }

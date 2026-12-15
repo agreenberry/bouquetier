@@ -204,13 +204,14 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
 
   /** A bed's scale: `sz` at the size dial, widened so the drawn bed spans at least `cover` px. */
   const bedScale = (m: ArtMeta, sz: number, cover: number) => Math.max(sz * o.size, cover / Math.max(1, m.box[2]))
-  const bed = (sp: Spot, dir: number, normals: number[], sz: number, delay: number, cover = 0) => {
+  /** A leaf bed: an arm's (group 'bed', spaced along it) or a knot's (group 'knot', under its corner). */
+  const bed = (sp: Spot, dir: number, normals: number[], sz: number, delay: number, cover = 0, group: 'bed' | 'knot' = 'bed') => {
     const m = extra('bed')
     if (!m) return
     const { x, y, anchor } = placed(sp)
     pieces.push({
       art: m.id, role: 'bed', kind: 'bed', x, y, dir, normals: normals.slice(), len: 0, rot: dir + 90, scale: bedScale(m, sz, cover), mirror: false,
-      z: 1, delay, group: 'bed', anchor,
+      z: 1, delay, group, anchor,
     })
   }
 
@@ -235,7 +236,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
   }
   for (let k = 0; k < 3; k++) {
     const [cx, cy] = inward(rng.range(-6, 6))
-    bed({ x: cx + rng.range(-14, 14), y: cy + rng.range(-14, 14) }, diag + rng.range(-70, 70), spec.normals, 1.1, spec.t0 + rng.range(.1, .4))
+    bed({ x: cx + rng.range(-14, 14), y: cy + rng.range(-14, 14) }, diag + rng.range(-70, 70), spec.normals, 1.1, spec.t0 + rng.range(.1, .4), 0, 'knot')
   }
 
   // the arms: a garland walks the outline from the knot and thins toward its end

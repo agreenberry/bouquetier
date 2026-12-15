@@ -109,7 +109,8 @@ test('greenery shifts the balance from greens to blooms', () => {
     const lo = count(0), mid = count(.5), hi = count(1)
     expect(lo.green).toBeLessThan(mid.green); expect(mid.green).toBeLessThan(hi.green)
     expect(lo.tucks).toBeGreaterThan(mid.tucks)
-    expect(plantOne(seed, { greenery: 0 }).some(q => q.group === 'bed' && q.role === 'bed')).toBe(true) // the knot beds stay
+    expect(plantOne(seed, { greenery: 0 }).some(q => q.group === 'knot' && q.role === 'bed')).toBe(true) // the knot beds stay
+    expect(plantOne(seed, { greenery: 1 }).some(q => q.group === 'bed' && q.role === 'bed')).toBe(true) // the arm's own beds
   }
 })
 test('greenery 0 with only greenery listed still fills the gaps with the bed', () => {
