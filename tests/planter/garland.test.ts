@@ -174,6 +174,19 @@ function artCorners(p: Piece, m: ArtMeta): [number, number][] {
   })
 }
 
+// tucks are drawn whole, centred on their point, with no stem to shorten: a small reach must shrink or drop them
+test('tucks stay within 1.25·reach at small reaches (real library boxes)', () => {
+  const byId = new Map(library.meta.map(m => [m.id, m]))
+  const over: string[] = []
+  for (let i = 0; i < 40; i++) for (const reach of [20, 40, 60]) for (const layout of ['frame', 'corners'] as const) {
+    const { pieces, outline } = plant({ seed: `t${i}`, reach, layout }, SIZE, library.meta)
+    for (const p of pieces.filter(p => p.group === 'tuck')) {
+      const far = Math.max(...artCorners(p, byId.get(p.art)!).map(([x, y]) => outline.outside(x, y)))
+      if (far > 1.25 * reach + 2) over.push(`t${i} reach ${reach} ${layout}: ${p.art} ${far.toFixed(0)}`)
+    }
+  }
+  expect(over).toEqual([])
+})
 describe('the drawn art stays within 1.25·reach (real library boxes)', () => {
   const byId = new Map(library.meta.map(m => [m.id, m]))
   const layouts: BloomOptions[] = [{ layout: 'frame' }, { layout: 'corners' }, { layout: 'edge' }, { layout: 'crescent' }, { layout: 'frame', shape: 'arch' }]

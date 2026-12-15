@@ -312,7 +312,18 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     if (!art) return 0
     const { x, y, anchor } = placed(sp)
     const rot = art.view === 'top' ? rng.range(-40, 40) : dir + 90
-    const p: Piece = { art: art.id, role: 'bloom', kind: b.kind, x, y, dir, normals: normals.slice(), len: 0, rot, scale: sz * o.size, mirror: false, z, delay, group: 'tuck', anchor }
+    // reach: a tuck has no stem to shorten and is drawn centred on its point, so it reaches as far past the point as its
+    // box's farthest corner from its centre. Too big for the room left there, it shrinks a little, as a bloom head does;
+    // past that it is dropped.
+    const [bx, by, bw, bh] = art.box, [cx, cy] = art.center
+    const half = Math.hypot(Math.max(cx - bx, bx + bw - cx), Math.max(cy - by, by + bh - cy))
+    const room = 1.25 * o.reach - outline.outside(x, y)
+    let scale = sz * o.size
+    if (half * scale > room) {
+      if (room < .6 * half * scale) return 0
+      scale = room / half
+    }
+    const p: Piece = { art: art.id, role: 'bloom', kind: b.kind, x, y, dir, normals: normals.slice(), len: 0, rot, scale, mirror: false, z, delay, group: 'tuck', anchor }
     if (color !== undefined) p.color = color
     pieces.push(p)
     heads.push([x, y])
