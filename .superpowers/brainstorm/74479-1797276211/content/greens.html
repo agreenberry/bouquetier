@@ -1,0 +1,30 @@
+<h2>Which greens feel right?</h2>
+<p class="subtitle">The same two gardens (same seed, meadow palette) with only the greenery changed. Click the one you like best; tell me in the terminal if it's "between B and C" or similar.</p>
+
+<style>
+  .gv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #fbf6ee; border-radius: 8px; padding: 4px; }
+  .gv img { width: 100%; display: block; }
+</style>
+
+<div class="cards">
+  <div class="card" data-choice="today" onclick="toggleSelect(this)">
+    <div class="card-image gv"><img src="/files/today-meadow-a.svg"><img src="/files/today-meadow-b.svg"></div>
+    <div class="card-body"><h3>A · Today</h3><p>Greyish sage, painted mostly see-through.</p></div>
+  </div>
+  <div class="card" data-choice="deeper" onclick="toggleSelect(this)">
+    <div class="card-image gv"><img src="/files/deeper-meadow-a.svg"><img src="/files/deeper-meadow-b.svg"></div>
+    <div class="card-body"><h3>B · Deeper colour</h3><p>Richer, greener greens. Same watercolour transparency.</p></div>
+  </div>
+  <div class="card" data-choice="deeper-solid" onclick="toggleSelect(this)">
+    <div class="card-image gv"><img src="/files/deeper-solid-meadow-a.svg"><img src="/files/deeper-solid-meadow-b.svg"></div>
+    <div class="card-body"><h3>C · Deeper + less see-through</h3><p>Same greens as B, painted nearly opaque.</p></div>
+  </div>
+  <div class="card" data-choice="forest-solid" onclick="toggleSelect(this)">
+    <div class="card-image gv"><img src="/files/forest-solid-meadow-a.svg"><img src="/files/forest-solid-meadow-b.svg"></div>
+    <div class="card-body"><h3>D · Cool forest</h3><p>Like C, shifted toward blue-green.</p></div>
+  </div>
+  <div class="card" data-choice="olive-solid" onclick="toggleSelect(this)">
+    <div class="card-image gv"><img src="/files/olive-solid-meadow-a.svg"><img src="/files/olive-solid-meadow-b.svg"></div>
+    <div class="card-body"><h3>E · Warm olive</h3><p>Like C, shifted toward yellow-green.</p></div>
+  </div>
+</div>
