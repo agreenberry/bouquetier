@@ -12,12 +12,14 @@ Playground, examples and every flower: <https://agreenberry.github.io/bouquetier
 
 ## Install
 
-bouquetier installs straight from GitHub (npm builds it on install):
+Each release on GitHub carries the built package. Install it by its URL with any package manager; nothing is built on install:
 
 ```sh
-npm install github:agreenberry/bouquetier          # latest
-npm install github:agreenberry/bouquetier#v0.2.0   # pinned to a release tag
+pnpm add https://github.com/agreenberry/bouquetier/releases/download/v0.2.0/bouquetier-0.2.0.tgz
+npm install https://github.com/agreenberry/bouquetier/releases/download/v0.2.0/bouquetier-0.2.0.tgz
 ```
+
+npm can also install from the repo itself, building it as it goes (`npm install github:agreenberry/bouquetier`). pnpm 10 refuses that unless `bouquetier` is listed in `onlyBuiltDependencies`, so use the release URL there.
 
 It isn't on the npm registry yet; once it is, `npm install bouquetier` will do the same.
 
@@ -212,9 +214,12 @@ A flower that doesn't read well yet stays out of the baked library; the studio i
 
 ```sh
 npm version minor        # or patch: bumps package.json, commits and tags
-npm publish              # runs the tests and the build first (prepublishOnly)
 git push --follow-tags   # the docs site redeploys from main
+npm pack                 # builds, then writes bouquetier-<version>.tgz
+gh release create v<version> bouquetier-<version>.tgz --generate-notes
 ```
+
+Then update the version in the install URLs above. Once bouquetier is on the npm registry, `npm publish` replaces the last two steps (it runs the tests and the build first).
 
 ## License
 
