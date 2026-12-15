@@ -186,7 +186,8 @@ npm install
 npm test               # vitest
 npm run test:browser   # playwright, all three engines
 npm run build          # library to dist/
-npm run build:demo     # demo page to dist-demo/
+npm run site           # the docs site (playground, examples, flower gallery) with live reload
+npm run build:demo     # the docs site to dist-demo/, deployed to GitHub Pages on every push to main
 npm run measure        # the budgets above
 ```
 

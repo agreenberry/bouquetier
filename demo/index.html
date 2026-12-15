@@ -4,58 +4,159 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="/bouquetier/favicon.svg" />
-  <title>Bouquetier</title>
-  <style>
-    :root { --bq-paper: #fbf6ee; }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bq-paper); color: #3a2430; font: 16px/1.55 Georgia, 'Iowan Old Style', serif; }
-    header { max-width: 46rem; margin: 0 auto; padding: 3rem 1.5rem 1rem; text-align: center; }
-    h1 { font-weight: 400; font-size: 2.4rem; margin: 0 0 .4rem; }
-    header p { margin: 0; color: #6b5560; }
-    .controls { max-width: 60rem; margin: 1rem auto 0; padding: 0 1.5rem; display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; justify-content: center; font: 14px system-ui, sans-serif; }
-    .controls label { display: flex; align-items: center; gap: .4rem; }
-    .controls input[type=range] { width: 7rem; }
-    .controls output { min-width: 2.2em; font-variant-numeric: tabular-nums; color: #6b5560; }
-    button, select { font: inherit; padding: .25rem .6rem; border: 1px solid #c9b8bd; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
-    main { max-width: 38rem; margin: 0 auto; padding: 3rem 1.5rem 6rem; display: grid; grid-template-columns: 1fr; gap: 20rem; }
-    .card { position: relative; background: #fff; border: 1px solid #e6d9dc; border-radius: 4px; padding: 2.5rem 2rem; min-height: 14rem; margin-top: 4rem; }
-    .card h2 { margin: 0 0 .5rem; font-size: 1.2rem; font-weight: 400; }
-    .card p { margin: 0; color: #5a4650; }
-    footer { text-align: center; padding: 0 1.5rem 3rem; color: #8a7480; font: 14px system-ui, sans-serif; }
-    footer a { color: inherit; }
-  </style>
+  <title>Bouquetier: watercolour flower frames for any box</title>
+  <link rel="stylesheet" href="./site.css" />
+  <meta name="description" content="A small JavaScript library that grows watercolour wildflower frames around any element. Try every option live and copy the code." />
 </head>
 <body>
-  <header>
-    <h1>Bouquetier</h1>
-    <p>Watercolour wildflower frames that grow around any box. Nothing here is an image; every garden is planted at random and drawn from a few shared shapes.</p>
+  <header class="hero">
+    <div class="hero-card" id="hero">
+      <h1>Bouquetier</h1>
+      <p class="lede">Watercolour wildflower frames that grow around any box. No images: every garden is planted at random from a few shared, hand-drawn shapes, and the words inside are never covered.</p>
+      <div class="install">
+        <code>npm install bouquetier</code>
+        <button type="button" class="copy" data-copy="npm install bouquetier">copy</button>
+      </div>
+      <nav class="links">
+        <a href="#playground">Playground</a>
+        <a href="#examples">Examples</a>
+        <a href="#flowers">Flowers</a>
+        <a href="https://github.com/agreenberry/bouquetier#readme">Docs</a>
+        <a href="https://www.npmjs.com/package/bouquetier">npm</a>
+      </nav>
+    </div>
   </header>
-  <form class="controls" id="controls" onsubmit="return false">
-    <label>density <input type="range" name="density" min="0" max="1" step="0.05" value="0.5" /><output></output></label>
-    <label>wildness <input type="range" name="wildness" min="0" max="1" step="0.05" value="0.4" /><output></output></label>
-    <label>greenery <input type="range" name="greenery" min="0" max="1" step="0.05" value="0.5" /><output></output></label>
-    <label>reach <input type="range" name="reach" min="20" max="240" step="5" value="110" /><output></output></label>
-    <label>overlap <input type="range" name="overlap" min="0" max="32" step="1" value="20" /><output></output></label>
-    <label>symmetric crescent <input type="checkbox" name="symmetric" /></label>
-    <label>palette
-      <select name="palette"><option>meadow</option><option>blush</option><option>dusk</option><option>sorbet</option><option>custom</option></select>
-    </label>
-    <span id="palette-colors" hidden>
-      <input type="color" value="#9fb4d8" /><input type="color" value="#e8a242" /><input type="color" value="#e2a0a8" /><input type="color" value="#e0743f" />
-    </span>
-    <label>greens
-      <select name="greens"><option>garden</option><option>sage</option><option>forest</option><option>olive</option><option>custom</option></select>
-    </label>
-    <input type="color" id="greens-color" value="#5f7f3f" hidden />
-    <button type="button" id="regrow">regrow</button>
-  </form>
-  <main>
-    <section class="card" id="card-frame"><h2>Frame</h2><p>A garland all the way round, heavier at the corners, climbing the sides and over the top. The words inside are never covered.</p></section>
-    <section class="card" id="card-corners"><h2>Corners</h2><p>Two opposite corners get a knot of the largest blooms, with greenery fanning behind and tapering along both edges.</p></section>
-    <section class="card" id="card-edge"><h2>Edge</h2><p>One side only, meadow-style: a low hedge of flowers along the bottom, with a few tall stems standing up out of it.</p></section>
-    <section class="card" id="card-crescent"><h2>Crescent</h2><p>Two arcs on the left and right, like a wreath held open at the top and bottom. Each grows on its own unless symmetric is ticked.</p></section>
-  </main>
-  <footer>Move the sliders to update every card live. Reload for a different garden.</footer>
+
+  <section class="band" id="playground">
+    <div class="intro">
+      <h2>Playground</h2>
+      <p>Every option, live. The code underneath is what you'd paste to get exactly this frame. Drag the box's corner to see it re-fit.</p>
+    </div>
+    <div class="pg">
+      <form class="pg-controls" id="controls" onsubmit="return false">
+        <fieldset>
+          <legend>Layout</legend>
+          <div class="seg">
+            <label><input type="radio" name="layout" value="frame" checked /><span>frame</span></label>
+            <label><input type="radio" name="layout" value="corners" /><span>corners</span></label>
+            <label><input type="radio" name="layout" value="edge" /><span>edge</span></label>
+            <label><input type="radio" name="layout" value="crescent" /><span>crescent</span></label>
+          </div>
+          <div class="sub" data-when="corners">
+            <span class="hint">corners</span>
+            <div class="seg small">
+              <label><input type="checkbox" name="corner" value="tl" checked /><span>tl</span></label>
+              <label><input type="checkbox" name="corner" value="tr" /><span>tr</span></label>
+              <label><input type="checkbox" name="corner" value="br" checked /><span>br</span></label>
+              <label><input type="checkbox" name="corner" value="bl" /><span>bl</span></label>
+            </div>
+          </div>
+          <div class="sub" data-when="edge">
+            <span class="hint">edge</span>
+            <div class="seg small">
+              <label><input type="radio" name="edge" value="top" /><span>top</span></label>
+              <label><input type="radio" name="edge" value="right" /><span>right</span></label>
+              <label><input type="radio" name="edge" value="bottom" checked /><span>bottom</span></label>
+              <label><input type="radio" name="edge" value="left" /><span>left</span></label>
+            </div>
+          </div>
+          <label class="sub check" data-when="crescent"><input type="checkbox" name="symmetric" /> symmetric (mirror left onto right)</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Shape</legend>
+          <div class="seg">
+            <label><input type="radio" name="shape" value="rect" checked /><span>rect</span></label>
+            <label><input type="radio" name="shape" value="arch" /><span>arch</span></label>
+            <label><input type="radio" name="shape" value="oval" /><span>oval</span></label>
+            <label><input type="radio" name="shape" value="path" /><span>path</span></label>
+          </div>
+          <div class="sub" data-when-shape="path">
+            <textarea name="path" rows="3" spellcheck="false">M50 92 C18 70 4 52 6 32 C8 14 26 6 40 12 C46 15 50 22 50 26 C50 22 54 15 60 12 C74 6 92 14 94 32 C96 52 82 70 50 92 Z</textarea>
+            <span class="hint">any SVG path (M, L, H, V, C, S, Q, T, Z), stretched to the box</span>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Colour</legend>
+          <label class="row">palette
+            <select name="palette"><option>meadow</option><option>blush</option><option>dusk</option><option>sorbet</option><option value="custom">your own…</option></select>
+          </label>
+          <span class="pickers" id="palette-colors" hidden>
+            <input type="color" value="#9fb4d8" aria-label="palette colour 1" /><input type="color" value="#e8a242" aria-label="palette colour 2" /><input type="color" value="#e2a0a8" aria-label="palette colour 3" /><input type="color" value="#e0743f" aria-label="palette colour 4" />
+          </span>
+          <label class="row">greens
+            <select name="greens"><option>garden</option><option>sage</option><option>forest</option><option>olive</option><option value="custom">your own…</option></select>
+          </label>
+          <span class="pickers"><input type="color" id="greens-color" value="#5f7f3f" aria-label="green colour" hidden /></span>
+        </fieldset>
+
+        <fieldset>
+          <legend>Flowers <button type="button" class="link" id="clear-flowers">mixed</button></legend>
+          <p class="hint">Pick some, or leave them all off for a wildflower mix.</p>
+          <div class="chips" id="flower-chips"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Growth</legend>
+          <label class="range">greenery <input type="range" name="greenery" min="0" max="1" step="0.05" value="0.5" /><output></output></label>
+          <label class="range">density <input type="range" name="density" min="0" max="1" step="0.05" value="0.5" /><output></output></label>
+          <label class="range">wildness <input type="range" name="wildness" min="0" max="1" step="0.05" value="0.4" /><output></output></label>
+          <label class="range">overlap <input type="range" name="overlap" min="0" max="40" step="1" value="20" /><output></output></label>
+          <label class="range">reach <input type="range" name="reach" min="20" max="200" step="5" value="110" /><output></output></label>
+          <label class="range">size <input type="range" name="size" min="0.5" max="2" step="0.05" value="1" /><output></output></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Seed</legend>
+          <div class="row">
+            <input type="text" name="seed" spellcheck="false" aria-label="seed" />
+            <button type="button" id="shuffle" title="a new garden">shuffle</button>
+            <button type="button" id="regrow" title="play the growth again">regrow</button>
+          </div>
+        </fieldset>
+      </form>
+
+      <div class="pg-main">
+        <div class="stage">
+          <div class="pg-box" id="pg-box">
+            <p>The flowers spill over the border and padding, and never cover these words.</p>
+            <span class="handle" id="handle" title="drag to resize" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="code">
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-tab="js" aria-selected="true">TypeScript</button>
+            <button type="button" role="tab" data-tab="react" aria-selected="false">React</button>
+            <button type="button" role="tab" data-tab="static" aria-selected="false">Static SVG</button>
+            <button type="button" class="copy" id="copy-code">copy</button>
+          </div>
+          <pre><code id="code"></code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="examples">
+    <div class="intro">
+      <h2>Examples</h2>
+      <p>A few ways it's meant to be used. Open any of them in the playground to take it apart.</p>
+    </div>
+    <div class="examples" id="example-list"></div>
+  </section>
+
+  <section class="band" id="flowers">
+    <div class="intro">
+      <h2>Flowers</h2>
+      <p>Everything that can grow, by the name you pass in <code>flowers</code>. Each is drawn several ways, and the planter picks among them.</p>
+      <label class="row center">colour <input type="color" id="flower-colour" value="#d9718a" /></label>
+    </div>
+    <div id="flower-list"></div>
+  </section>
+
+  <footer>
+    <p><a href="https://github.com/agreenberry/bouquetier#readme">Full documentation</a> · <a href="https://github.com/agreenberry/bouquetier">GitHub</a> · <a href="https://www.npmjs.com/package/bouquetier">npm</a> · MIT licence</p>
+  </footer>
   <script type="module" src="./main.ts"></script>
 </body>
 </html>
