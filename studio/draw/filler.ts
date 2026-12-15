@@ -8,30 +8,34 @@ import { at, blob, curve, petal, type Pt } from './shapes'
 
 const D = Math.PI / 180
 
-/** A tuft of tiny florets. White ones are cream over a shade shadow; tinted ones are `v` over `l`. */
-function floret(rng: Rng, x: number, y: number, n: number, spread: number, rMin: number, rMax: number, tint: boolean): string {
-  let s = ''
-  for (let k = 0; k < n; k++) {
-    const a = rng.range(0, Math.PI * 2), r = rng.range(0, spread), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.8, rr = rng.range(rMin, rMax)
-    s += dot(px + rr * 0.35, py + rr * 0.45, rr * 1.05, tint ? 'l' : 'shade', 0.75) + dot(px, py, rr, tint ? 'v' : 'cream', 1)
-  }
-  return s
-}
+/** One tiny round flower: cream over a shade shadow, or (tinted) `v` over `l`. */
+const floret = (x: number, y: number, r: number, tint: boolean): string =>
+  dot(x + r * 0.3, y + r * 0.4, r, tint ? 'l' : 'shade', 0.8) + dot(x, y, r, tint ? 'v' : 'cream', 1)
 
+/**
+ * Gypsophila: a loose cloud of hair-fine stems that fork in pairs again and again, each tip
+ * carrying one tiny white flower, with plenty of air between them.
+ */
 function babysBreath(rng: Rng): string {
-  let lines = '', blooms = ''
+  const wires = ['', '', '']           // thick to thin
+  let blooms = ''
   const tint = rng.chance(0.3)
   const branch = (x: number, y: number, a: number, L: number, depth: number) => {
     const ex = x + Math.cos(a * D) * L, ey = y + Math.sin(a * D) * L
-    lines += line(`M${f(x)} ${f(y)}Q${f((x + ex) / 2 + rng.range(-3, 3))} ${f((y + ey) / 2)} ${f(ex)} ${f(ey)}`, depth ? 0.45 : 0.7, 'wire')
-    if (depth >= 2 || L < 6) { blooms += floret(rng, ex, ey, 4 + Math.floor(rng.r() * 4), 4.2, 1.8, 3, tint); return }
-    if (depth === 1 && rng.chance(0.6)) blooms += floret(rng, ex, ey, 2 + Math.floor(rng.r() * 3), 3, 1.6, 2.6, tint)
-    const kids = 2 + (rng.chance(0.4) ? 1 : 0)
-    for (let k = 0; k < kids; k++) branch(ex, ey, a + rng.range(-42, 42), L * rng.range(0.5, 0.7), depth + 1)
+    wires[Math.min(depth, 2)] += `M${f(x)} ${f(y)}Q${f((x + ex) / 2 + rng.range(-1.5, 1.5))} ${f((y + ey) / 2)} ${f(ex)} ${f(ey)}`
+    if (depth >= 4 || L < 3.5) {
+      blooms += floret(ex, ey, rng.range(1.2, 1.75), tint)
+      if (rng.chance(0.45)) blooms += floret(ex + rng.range(-2.2, 2.2), ey + rng.range(0.6, 2.4), rng.range(0.75, 1.05), tint)  // a bud
+      return
+    }
+    if (depth >= 2 && rng.chance(0.2)) blooms += floret(ex, ey, rng.range(0.8, 1.1), tint)
+    const spread = rng.range(13, 26), lean = rng.range(-6, 6)
+    // each fork is pulled a little back towards upright, so the spray stays a rounded cloud
+    for (const side of [-1, 1]) branch(ex, ey, -90 + (a + 90) * 0.72 + lean + side * spread * rng.range(0.8, 1.15), L * rng.range(0.62, 0.78), depth + 1)
   }
-  // trunk length 0: three branches fan from the attach point
-  for (let i = 0; i < 3; i++) branch(0, 0, -90 + rng.range(-24, 24), 70 * rng.range(0.32, 0.45), 0)
-  return lines + blooms
+  // trunk length 0: three stems fan from the attach point
+  for (let i = 0; i < 3; i++) branch(0, 0, -90 + (i - 1) * 14 + rng.range(-6, 6), 70 * rng.range(0.28, 0.34), 0)
+  return line(wires[0], 0.6, 'wire') + line(wires[1], 0.42, 'wire') + line(wires[2], 0.3, 'wire', 0.85) + blooms
 }
 
 /**
