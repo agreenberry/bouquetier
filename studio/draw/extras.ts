@@ -1,7 +1,7 @@
 import type { Rng } from '../../src/rng'
 import type { Drawn } from './flowers'
-import { f, P, type Fixed } from './paint'
-import { at, blob, leaf } from './shapes'
+import { f, line, P, type Fixed } from './paint'
+import { at, blob, leaf, petal } from './shapes'
 
 /** A low bed of leaves that a stem grows out of; fans ±45° from straight up. */
 export function bed(rng: Rng, size: number): Drawn {
@@ -24,7 +24,10 @@ export function fleck(rng: Rng): Drawn {
   return { svg: s }
 }
 
-/** One leaf along a bloom's stem, pointing up from (0,0). */
+/** One leaf along a bloom's stem, pointing up from (0,0): a clean pointed blade with a midrib. */
 export function stemLeaf(rng: Rng): Drawn {
-  return { svg: leaf(rng, rng.range(24, 34), rng.chance(0.5) ? 'leaf' : 'sage', 0.22) }
+  const L = rng.range(24, 34), bend = rng.range(-0.18, 0.18)
+  const blade = petal(rng, L, L * 0.21, { belly: 1, tip: 'point', bend, wobble: 0.02 })
+  const rib = `M0 -1Q${f(bend * L * 0.2)} ${f(-L * 0.5)} ${f(bend * L * 0.8)} ${f(-L * 0.9)}`
+  return { svg: P(blade, rng.chance(0.5) ? 'leaf' : 'sage', 0.9) + line(rib, 0.5, 'vein', 0.7) }
 }

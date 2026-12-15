@@ -2,7 +2,7 @@ import type { Rng } from '../../src/rng'
 import type { GreenKind } from '../../src/types'
 import type { Drawn } from './flowers'
 import { f, line, P, type Fixed } from './paint'
-import { at, blob, curve, leaf, petal, type Pt } from './shapes'
+import { at, blob, curve, leaf, mapD, petal, placeP, type Pt } from './shapes'
 
 // Ported from painted-v13.html (:425-:490). Each plant grows up from (0,0) on its own stem.
 // The sketch's `out` argument is fixed at 1: fern, eucalyptus, olive and sprig always curl toward +x
@@ -13,18 +13,31 @@ const D = Math.PI / 180
 /** A stem that bends toward +x by up to `b` of its length. */
 const stem = (rng: Rng, len: number, b: number) => curve(len, rng.range(0.05, b) * len, rng.range(-0.1, 0.1) * len)
 
+/** Merged paths of several tones, in the given order. */
+const paint = (by: Map<Fixed, string[]>, order: Fixed[], op = 0.9) =>
+  order.map((t) => (by.get(t)?.length ? P(by.get(t)!.join(''), t, op) : '')).join('')
+const push = (by: Map<Fixed, string[]>, t: Fixed, d: string) => by.set(t, [...(by.get(t) ?? []), d])
+
+/**
+ * A frond: many slim, pointed pinnae in opposite pairs, nearly square to the midrib, longest a
+ * third of the way up and tapering to a pointed tip; each leans a little toward the tip.
+ */
 function fern(rng: Rng, len: number): string {
   const c = stem(rng, len, 0.25)
-  let s = line(c.d, 0.6, 'vein')
-  const n = Math.round(len / 6)
-  const tones: Fixed[] = ['leaf', 'sage', 'leaf', 'olive']
-  for (let i = 1; i <= n; i++) {
-    const t = i / (n + 0.3), k = 1 - t * 0.7, p = c.pt(t), a = c.ang(t)
+  const by = new Map<Fixed, string[]>()
+  const n = Math.round(len / 4.2), maxL = Math.min(17, 7 + len * 0.09)
+  for (let i = 0; i < n; i++) {
+    const t = 0.05 + (i / n) * 0.92, p = c.pt(t), a = c.ang(t)
+    const env = t < 0.3 ? 0.55 + 1.5 * t : 1 - ((t - 0.3) / 0.7) * 0.85
+    const tone: Fixed = i % 3 === 2 ? 'olive' : i % 2 ? 'sage' : 'leaf'
     for (const side of [-1, 1]) {
-      s += at(p, a + side * rng.range(42, 58), P(petal(rng, 15 * k + 5, 4.4 * k + 1.5, { tip: 'point', belly: 1.15, bend: side * 0.18 }), rng.pick(tones), 0.88))
+      const L = maxL * env * rng.range(0.92, 1.06)
+      const d = petal(rng, L, Math.max(1.1, L * 0.16), { tip: 'point', belly: 1, bend: -side * 0.15, wobble: 0.04 })
+      push(by, tone, mapD(d, placeP(p[0], p[1], a + side * rng.range(60, 70) + 90)))
     }
   }
-  return s
+  push(by, 'leaf', mapD(petal(rng, maxL * 0.3, 1.4, { tip: 'point' }), placeP(c.end[0], c.end[1], c.ang(1) + 90)))
+  return line(c.d, 0.6, 'vein') + paint(by, ['olive', 'leaf', 'sage'])
 }
 
 function eucalyptus(rng: Rng, len: number): string {
@@ -51,18 +64,25 @@ function olive(rng: Rng, len: number): string {
   return s + at(c.end, c.ang(1) - 12, leaf(rng, 16, 'olive', 0.16)) + at(c.end, c.ang(1) + 14, leaf(rng, 13, 'olived', 0.16))
 }
 
+/**
+ * A delicate sprig: a slender stem with small oval leaves in opposite pairs, getting smaller toward
+ * the tip, which ends in a tiny closed pair.
+ */
 function sprig(rng: Rng, len: number): string {
   const c = stem(rng, len, 0.3)
-  let s = line(c.d, 0.7, 'vein')
-  s += at(c.pt(0.08), c.ang(0.08) - 50, leaf(rng, 18, 'sage', 0.34)) + at(c.pt(0.1), c.ang(0.1) + 50, leaf(rng, 17, 'leaf', 0.34))
-  const n = Math.round(len / 9)
-  const tones: Fixed[] = ['leaf', 'sage', 'leaf']
+  const by = new Map<Fixed, string[]>()
+  const n = Math.max(3, Math.round(len / 13))
   for (let i = 0; i < n; i++) {
-    const t = 0.15 + (i / n) * 0.8, p = c.pt(t), a = c.ang(t), side = i % 2 ? 1 : -1
-    s += at(p, a + side * rng.range(28, 45), leaf(rng, rng.range(20, 28) * (1 - 0.3 * t), rng.pick(tones), 0.34))
+    const t = 0.16 + (i / (n - 1)) * 0.74, p = c.pt(t), a = c.ang(t), size = (17 - 8 * t) * rng.range(0.9, 1.1)
+    for (const side of [-1, 1]) {
+      // a short leaf-stalk keeps the pair apart where they meet the stem
+      const d = petal(rng, size, size * 0.27, { belly: 0.95, tip: 'point', bend: -side * 0.04, wobble: 0.02 })
+      const ang = a + side * rng.range(40, 52), q: Pt = [p[0] + Math.cos(ang * D) * 1.6, p[1] + Math.sin(ang * D) * 1.6]
+      push(by, i % 2 ? 'sage' : 'leaf', mapD(d, placeP(q[0], q[1], ang + 90)))
+    }
   }
-  for (const r of [-25, 0, 25]) s += at(c.end, c.ang(1) + r + rng.range(-6, 6), leaf(rng, rng.range(12, 16), r ? 'sage' : 'leaf', 0.34))
-  return s
+  for (const side of [-1, 1]) push(by, 'leaf', mapD(petal(rng, 7, 2.4, { tip: 'point', bend: side * 0.1 }), placeP(c.end[0], c.end[1], c.ang(1) + side * 16 + 90)))
+  return line(c.d, 0.8, 'stem') + paint(by, ['leaf', 'sage'])
 }
 
 function grass(rng: Rng, len: number): string {

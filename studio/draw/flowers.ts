@@ -1,48 +1,18 @@
 import type { Rng } from '../../src/rng'
 import type { BloomKind, View } from '../../src/types'
-import { dot, f, G, P, PG, type Fixed, type Tone } from './paint'
-import { blob, crescent, petal, ruffle, S, smooth, softStar, spoon, type Pt } from './shapes'
+import { f, G, line, P, PG, type Fixed, type Tone } from './paint'
+import { blob, crescent, mapD, petal, placeP, rotP, ruffle, S, smooth, softStar, spoon, type Pt } from './shapes'
+import { camera, disc, frame, lay, Layers, tiltFor, type Cam, type V3 } from './space'
 
 /** Art drawn with its attach point at (0,0); the head grows toward −y. */
 export type Drawn = { svg: string }
 
-// Ported from painted-v13.html. Colours are tone tokens (l b m d v) or fixed tokens.
-// A `mix(a, b, t)` in the sketch becomes the nearer token: a when t < .5, else b.
-// Where a translucent wash was mixed toward white (base → light by t), the base token keeps the
-// sketch's lighter colour over paper with its opacity scaled by (1 − .45t); see `towardLight`.
-// Yellow centres are fixed tokens (gold, amber) so they never follow the palette colour.
-
 const D = Math.PI / 180
-/** Opacity at which `b` over paper matches the sketch's mix(base, light, t) at opacity `op`. */
-const towardLight = (t: number, op: number) => Math.round(op * (1 - 0.45 * t) * 100) / 100
 
 /* ---------- merging: several same-colour patches as one path ---------- */
 
-const NUM = /-?\d+(?:\.\d+)?/g
-/** Move every coordinate pair of a smoothed (M/C/Z, absolute) path. */
-function mapD(d: string, fn: (p: Pt) => Pt): string {
-  const n = (d.match(NUM) ?? []).map(Number), out: string[] = []
-  for (let i = 0; i + 1 < n.length; i += 2) {
-    const [x, y] = fn([n[i], n[i + 1]])
-    out.push(f(x), f(y))
-  }
-  let k = 0
-  return d.replace(NUM, () => out[k++])
-}
-/** As SVG `rotate(deg) translate(tx ty)`. */
-const rotP = (deg: number, tx = 0, ty = 0) => ([x, y]: Pt): Pt => {
-  const c = Math.cos(deg * D), s = Math.sin(deg * D)
-  return [(x + tx) * c - (y + ty) * s, (x + tx) * s + (y + ty) * c]
-}
-/** As SVG `translate(tx ty) rotate(deg)`. */
-const placeP = (tx: number, ty: number, deg: number) => (p: Pt): Pt => {
-  const [x, y] = rotP(deg)(p)
-  return [x + tx, y + ty]
-}
 const circleD = (x: number, y: number, r: number) =>
   `M${f(x - r)} ${f(y)}A${f(r)} ${f(r)} 0 1 0 ${f(x + r)} ${f(y)}A${f(r)} ${f(r)} 0 1 0 ${f(x - r)} ${f(y)}Z`
-const ellipseD = (rx: number, ry: number) =>
-  `M${f(-rx)} 0A${f(rx)} ${f(ry)} 0 1 0 ${f(rx)} 0A${f(rx)} ${f(ry)} 0 1 0 ${f(-rx)} 0Z`
 
 /* ---------- shared pieces ---------- */
 
@@ -57,35 +27,78 @@ function sepals(rng: Rng, n: number, len: number, spread: number, merge = false,
   return merge ? P(ds.join(''), colour, 0.85) : ds.join('')
 }
 
-const squishFor = (rng: Rng, view: View) =>
-  view === 'top' ? rng.range(0.84, 0.95) : view === 'three' ? rng.range(0.45, 0.55) : rng.range(0.2, 0.26)
+/* ---------- whorls in space ---------- */
 
-/** Face-on machinery: petals around a centre, squashed to suggest the angle; a green cup below when tipped. */
-function faceFlower(rng: Rng, view: View, R: number, squish: number, face: string): string {
-  const under = view === 'top' ? '' : P(blob(rng, 7, 5, 0.1), 'dark', 0.8, `translate(0 ${f(R * squish * 0.35 + 3)})`) + sepals(rng, 3, 8, 50, true)
-  const lift = view === 'top' ? R * 0.2 : R * squish + 4
-  return G(`translate(0 ${f(-lift)}) rotate(${f(rng.range(-8, 8))})`, under + G(`scale(1 ${f(squish)})`, face))
+type Whorl = {
+  n: number; rise: number; base: number; off?: number; jit?: number
+  shape: (i: number) => string
+  tone: (i: number, front: boolean) => Tone | Fixed
+  /** an unpainted-edge wash under each petal (a shadow), and a streak over it */
+  under?: { tone: Fixed | Tone; shift: number }
+  mark?: (i: number) => string
+}
+
+/**
+ * Petals in whorls around the axis, laid in space. A petal leaning toward us (in any view but from
+ * above) paints after the centre; the rest paint before it. Outer whorls go furthest back and
+ * furthest forward, so whorls nest. Returns the head with its attach point at (0,0).
+ */
+function whorled(rng: Rng, view: View, cam: Cam, whorls: Whorl[], centre: string, o: { stemTop: number; calyx: boolean; markOp?: number; lift?: number }): string {
+  const L = new Layers(), U = new Layers(), M = new Layers()
+  whorls.forEach((w, k) => {
+    const off = w.off ?? rng.range(0, 360)
+    for (let i = 0; i < w.n; i++) {
+      const th = off + (i * 360) / w.n + rng.range(-(w.jit ?? 6), w.jit ?? 6)
+      const { dir, side } = frame(th, w.rise + rng.range(-3, 3))
+      const toward = dir[2] * cam.ct
+      const front = view !== 'top' && toward > 0.12
+      const band = front ? 100 - k : k
+      const origin: V3 = [Math.sin(th * D) * w.base, 0, Math.cos(th * D) * w.base]
+      const d = w.shape(i)
+      L.add(band, w.tone(i, front), lay(cam, d, origin, dir, side).d)
+      if (w.under) {
+        const u = frame(th + w.under.shift, w.rise - 2)
+        U.add(band, w.under.tone, lay(cam, d, origin, u.dir, u.side).d)
+      }
+      if (w.mark) M.add(band, 'd', lay(cam, w.mark(i), origin, dir, side).d)
+    }
+  })
+  const order: (Tone | Fixed)[] = ['shade', 'd', 'm', 'b', 'l', 'v', 'cream']
+  const bands = [...new Set([...L.keys(), 50])].sort((a, b) => a - b)
+  let head = ''
+  for (const b of bands) {
+    head += U.band(b, order, false, 0.75) + L.band(b, order, true) + M.band(b, order, false, o.markOp ?? 0.38)
+    if (b === 50) head += centre
+  }
+  if (view === 'top') return G(`translate(0 ${f(-(o.lift ?? 0))}) rotate(${f(rng.range(-10, 10))})`, head)
+  // attach where the stem meets the head, just under the receptacle; a green calyx hides the join
+  const q = cam.proj([0, -o.stemTop, 0])
+  const calyx = o.calyx ? P(blob(rng, 5, 4, 0.1), 'dark', 0.8, 'translate(0 -2)') + sepals(rng, 3, 7, 50, true) : ''
+  return calyx + G(`rotate(${f(rng.range(-6, 6))}) translate(${f(-q.x)} ${f(-q.y)})`, head)
 }
 
 /* ---------- tulip ---------- */
 
+/**
+ * A goblet of broad tepals with rounded points. From the side: a back tepal peeking between two
+ * flaring ones, the front tepal over all. Tipped toward us (`three`): the same cup, its rim lowered
+ * to show the dark opening and the inner tepals' tips standing inside it.
+ */
 function tulip(rng: Rng, view: View): string {
   const sx = rng.range(0.92, 1.06), o = rng.range(0, 1) // o: how far the tips have opened
+  const three = view === 'three', k = three ? 0.8 : 1 // the near rim drops as the cup tips toward us
+  const Y = (pts: Pt[]): Pt[] => pts.map(([x, y]) => [x, y < -30 ? -30 + (y + 30) * k : y])
   let s = ''
-  if (view !== 'side') {
-    // tipped toward us: the back petals' flared tips, a soft glimpse inside, the front cup
-    s += P(S(rng, [[-19, -28], [-21, -38], [-18 - 2 * o, -46], [-11, -45], [-4, -48], [3, -49], [10, -46], [18 + 2 * o, -45], [20, -37], [18, -27], [0, -24]], 0.6, sx), 'm', 0.95)
-    s += P(ellipseD(14, 6), 'b', 0.95, 'translate(0 -37)')
-    s += P(blob(rng, 7, 2.8, 0.1), 'd', 0.5, 'translate(0 -35)')
-    s += P(S(rng, [[-19, -34], [-18, -22], [-13, -10], [-6, -3], [0, -1], [6, -3], [13, -10], [18, -22], [19, -34], [13, -31], [6, -33], [0, -30], [-6, -33], [-13, -31]], 0.5, sx), 'b', 0.96)
-    s += P(S(rng, [[2, -3], [9, -8], [15, -18], [17, -30], [11, -31], [5, -24]], 1, sx), 'm', 0.35)
-    return G(`rotate(${f(rng.range(-10, 10))}) scale(.8)`, s)
+  // back tepals' tips, behind the opening
+  s += P(S(rng, [[-9, -33], [-8, -44], [-2, -49], [4, -47], [9, -42], [9, -33]], 0.5, sx), 'm', 0.9)
+  if (three) {
+    s += P(S(rng, [[-15, -38], [-12, -44], [-4, -46.5], [4, -46.5], [12, -44], [15, -38], [8, -36], [0, -35.5], [-8, -36]], 0.4, sx), 'd', 0.55)
+    s += P(S(rng, [[-6, -39], [-4, -45], [0, -46], [3, -44], [2, -39]], 0.3, sx), 'b', 0.8) // an inner tepal's tip
   }
-  // side: an opening cup; the back petal peeks between flared tips
-  s += P(S(rng, [[-8, -33], [-6, -43], [0, -48], [6, -43], [8, -33]], 0.5, sx), 'm', 0.9)
-  s += P(S(rng, [[-1, -2], [-8, -6], [-14, -15], [-16, -27], [-17 - 3 * o, -37], [-20 - 4 * o, -44], [-16 - 3 * o, -47], [-10, -43], [-5, -34], [-2, -20]], 0.6, sx), 'b', towardLight(0.3, 0.96))
-  s += P(S(rng, [[1, -2], [8, -6], [14, -14], [16, -26], [17 + 3 * o, -36], [19 + 4 * o, -43], [15 + 3 * o, -46], [9, -42], [5, -33], [2, -19]], 1, sx), 'm', 0.96)
-  s += P(S(rng, [[0, -1], [-7, -5], [-11, -15], [-12, -28], [-10, -38], [-5, -44], [0, -46], [5, -44], [10, -38], [12, -27], [11, -14], [7, -5]], 1, sx), 'b', 0.97)
+  s += P(S(rng, Y([[-1, -2], [-8, -6], [-14, -15], [-16, -27], [-17 - 3 * o, -37], [-20 - 4 * o, -44], [-16 - 3 * o, -47], [-10, -43], [-5, -34], [-2, -20]]), 0.6, sx), 'b', 0.83)
+  s += P(S(rng, Y([[1, -2], [8, -6], [14, -14], [16, -26], [17 + 3 * o, -36], [19 + 4 * o, -43], [15 + 3 * o, -46], [9, -42], [5, -33], [2, -19]]), 1, sx), 'm', 0.96)
+  s += P(S(rng, Y([[0, -1], [-7, -5], [-11, -15], [-12, -28], [-10, -38], [-5, -44], [0, -46], [5, -44], [10, -38], [12, -27], [11, -14], [7, -5]]), 1, sx), 'b', 0.97)
+  s += P(S(rng, Y([[3, -6], [7, -14], [8, -27], [6, -38], [2, -42], [4, -30], [3, -16]]), 0.4, sx), 'l', 0.45) // light down the front tepal
   return G(`rotate(${f(rng.range(-5, 5))}) scale(.8)`, s)
 }
 
@@ -112,30 +125,30 @@ function rose(rng: Rng, view: View): string {
     s += roseSpiral(rng, 10)
     return G(`translate(0 -22) scale(${f(sx * 0.95)} ${f(0.95 * rng.range(0.86, 0.95))})`, s)
   }
-  let s = ''
-  if (view === 'three') {
-    // an open bowl tipped toward us: back petals, the spiral well, front petals with rolled lips
-    s += PG(S(rng, [[-24, -28], [-26, -38], [-18, -48], [-6, -52], [2, -50], [0, -40], [-8, -32]], 0.6, sx), 'b')
-    s += PG(S(rng, [[2, -32], [0, -44], [4, -51], [14, -50], [23, -43], [25, -33], [20, -26]], 0.6, sx), 'm')
-    s += G(`translate(0 -38) scale(${f(0.95 * sx)} .5)`, roseSpiral(rng, 8))
-    s += PG(S(rng, [[-25, -30], [-24, -18], [-17, -8], [-8, -3], [-2, -6], [-6, -16], [-8, -26], [-14, -31]], 0.6, sx), 'b')
-    s += PG(S(rng, [[25, -31], [23, -18], [16, -8], [7, -3], [0, -4], [4, -16], [8, -26], [15, -31]], 0.6, sx), 'm')
-    s += PG(S(rng, [[-16, -24], [-16, -13], [-9, -4], [0, -2], [9, -4], [15, -12], [15, -23], [8, -20], [0, -23], [-8, -20]], 0.6, sx), 'b')
-    s += PG(S(rng, [[-27, -31], [-21, -35], [-14, -32], [-20, -30]], 0.3, sx), 'v')
-    return G(`rotate(${f(rng.range(-8, 8))}) scale(.9)`, s)
+  // side and three-quarter: a high-centred bud of wrapped petals, opening outward into a cup
+  const cam = camera(tiltFor(rng, view) * 0.85, sx), R = rng.range(29, 32)
+  const pet = (len: number, wid: number) => () => spoon(rng, len * rng.range(0.92, 1.06), wid, 0.4)
+  const whorls: Whorl[] = [
+    { n: 5, rise: rng.range(44, 52), base: R * 0.1, shape: pet(R * 0.85, R * 0.85), tone: (_, fr) => (fr ? 'b' : 'm') },
+    { n: 5, rise: rng.range(66, 72), base: R * 0.07, shape: pet(R * 0.78, R * 0.75), tone: (_, fr) => (fr ? 'l' : 'b') },
+    { n: 4, rise: 82, base: R * 0.04, shape: pet(R * 0.7, R * 0.62), tone: () => 'm' },
+  ]
+  // the spiral heart closes the top of the bud
+  const top = cam.proj([0, R * 0.66, 0])
+  const centre = G(`translate(${f(top.x)} ${f(top.y)}) scale(${f(0.62 * sx)} ${f(0.62 * Math.max(0.3, cam.st))})`, roseSpiralMerged(rng, 7))
+  return whorled(rng, view, cam, whorls, centre, { stemTop: R * 0.08, calyx: true })
+}
+
+/** The spiral heart as one path per tone (outer, paler turns first). */
+function roseSpiralMerged(rng: Rng, n: number): string {
+  const by: Record<string, string[]> = { l: [], b: [], m: [], d: [] }
+  const spin = rng.range(0, 360)
+  for (let i = n - 1; i >= 0; i--) {
+    const t = i / (n - 1), rx = 4 + i * 1.6
+    const col = t < 0.2 ? 'd' : t < 0.45 ? 'm' : t < 0.75 ? 'b' : 'l'
+    by[col].push(mapD(crescent(rng, rx, rx * 0.58, rx * 0.2, 0.04), rotP(spin + i * 137.5, 0, -(1.5 + i * 1.8))))
   }
-  // side: a tall bud wrapped in petals, the spiral just breaking open at the top
-  s += PG(S(rng, [[-20, -22], [-23, -32], [-17, -40], [-9, -38], [-8, -28]], 0.5, sx), 'm')
-  s += PG(S(rng, [[20, -22], [23, -32], [17, -41], [9, -39], [8, -28]], 0.5, sx), 'm')
-  s += PG(S(rng, [[-11, -20], [-12, -34], [-8, -44], [0, -47], [8, -44], [12, -34], [11, -20]], 0.5, sx), 'm')
-  s += PG(crescent(rng, 5, 3.6, 1.4, 0.05), 'd', 'translate(1 -45) rotate(180)')
-  s += PG(S(rng, [[-12, -34], [-9, -43], [-1, -47], [4, -45], [-2, -42], [-7, -37], [-9, -29]], 0.4, sx), 'b')
-  s += PG(S(rng, [[11, -36], [9, -42], [3, -45], [6, -40], [8, -33], [9, -27]], 0.4, sx), 'd')
-  s += PG(S(rng, [[-22, -30], [-21, -18], [-15, -8], [-7, -3], [-2, -6], [-6, -16], [-8, -26], [-13, -33]], 0.5, sx), 'b')
-  s += PG(S(rng, [[22, -31], [21, -18], [15, -8], [7, -3], [0, -4], [4, -16], [7, -26], [13, -33]], 0.5, sx), 'm')
-  s += PG(S(rng, [[-15, -22], [-15, -12], [-8, -4], [0, -2], [8, -4], [14, -11], [14, -21], [7, -18], [0, -21], [-7, -18]], 0.5, sx), 'b')
-  s += PG(S(rng, [[-24, -30], [-19, -35], [-12, -33], [-18, -30]], 0.3, sx), 'v')
-  return G(`rotate(${f(rng.range(-5, 5))}) scale(.9)`, s)
+  return (['l', 'b', 'm', 'd'] as Tone[]).map((t) => (by[t].length ? PG(by[t].join(''), t) : '')).join('') + P(blob(rng, 2.2, 2.2, 0.1, 6), 'd', 0.95)
 }
 
 /* ---------- peony ---------- */
@@ -223,10 +236,20 @@ function sweetPea(rng: Rng, view: View): string {
   const turn = view === 'top' ? rng.range(-8, 8) : rng.range(-22, 22)
   let s = P(S(rng, [[-4, 2], [-5, -5], [0, -8], [5, -5], [4, 2]], 0.3), 'leaf', 0.9)
   s += sepals(rng, 3, 7, 40)
-  const std: Pt[] = [[0, -5], [-10, -9], [-20, -17], [-23, -28], [-19, -38], [-10, -44], [-3, -41], [0, -38], [4, -42], [12, -44], [20, -37], [23, -26], [20, -15], [10, -8]]
-  s += P(S(rng, std, 1, k), 'l', 0.95)
-  s += P(S(rng, [[0, -7], [-7, -12], [-12, -22], [-10, -32], [-3, -36], [0, -32], [3, -36], [10, -32], [12, -22], [7, -12]], 0.8, k), 'l', 0.7)
-  for (const a of [-50, -25, 0, 25, 50]) s += P(petal(rng, rng.range(22, 28), 1.1, { wobble: 0.2 }), 'b', 0.45, `translate(0 -7) scale(${f(k)} 1) rotate(${a})`)
+  // the standard: a broad, crinkled heart, notched at the top, its rim rippling all the way round
+  const std: Pt[] = [[0, -5], [-10, -9], [-18, -15], [-23, -24]]
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12, a = Math.PI * (0.92 - 0.84 * u) // across the top, left to right
+    const notch = Math.exp(-((u - 0.5) ** 2) / 0.006) * 7
+    const r = 23 + (i % 2 ? -1.6 : 1.2) + rng.range(-0.6, 0.6)
+    std.push([Math.cos(a) * r, -24 - Math.sin(a) * (r - 6) + notch])
+  }
+  std.push([23, -24], [18, -15], [10, -9])
+  s += PG(S(rng, std, 0.4, k), 'l')
+  s += P(S(rng, [[0, -7], [-7, -12], [-12, -22], [-10, -32], [-3, -35], [0, -31], [3, -35], [10, -32], [12, -22], [7, -12]], 0.8, k), 'b', 0.35)
+  const veins: string[] = []
+  for (const a of [-48, -24, 0, 24, 48]) veins.push(mapD(petal(rng, rng.range(20, 26), 0.9, { wobble: 0.2 }), ([x, y]) => { const [rx, ry] = rotP(a)([x, y]); return [rx * k, ry - 7] }))
+  s += P(veins.join(''), 'b', 0.4)
   if (view !== 'top') {
     s += P(S(rng, [[-1, -6], [-9, -9], [-15, -16], [-14, -23], [-8, -22], [-3, -15]], 0.6, k), 'b', 0.95)
     s += P(S(rng, [[1, -6], [9, -9], [14, -15], [13, -22], [7, -21], [3, -14]], 0.6, k), 'm', 0.93)
@@ -242,55 +265,54 @@ function sweetPea(rng: Rng, view: View): string {
 /* ---------- face-on blooms ---------- */
 
 function cosmos(rng: Rng, view: View): string {
-  const R = rng.range(30, 36), n = 8, squish = squishFor(rng, view)
-  let s = ''
-  const marks: string[] = [], pollen: string[] = []
-  for (let i = 0; i < n; i++) {
-    const a = (i * 360) / n + rng.range(-7, 7), len = R * rng.range(0.88, 1.08)
-    s += P(petal(rng, len, R * 0.27, { wedge: true, tip: 'teeth', wobble: 0.07, asym: rng.range(-0.1, 0.1) }), 'b', i % 3 ? 0.9 : towardLight(0.3, 0.9), `rotate(${f(a)})`)
-    marks.push(mapD(petal(rng, len * 0.45, R * 0.16, { belly: 0.9, wobble: 0.2 }), rotP(a)))
+  // eight broad rays with toothed tips, in a shallow saucer; a dark eye with gold pollen
+  const R = rng.range(30, 36), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06))
+  const whorls: Whorl[] = [{
+    n: 8, rise: rng.range(8, 16), base: R * 0.12, jit: 7,
+    shape: () => petal(rng, R * rng.range(0.86, 1.04), R * 0.27, { wedge: true, tip: 'teeth', wobble: 0.07, asym: rng.range(-0.1, 0.1) }),
+    tone: (i) => (i % 3 ? 'b' : 'l'),
+    mark: () => petal(rng, R * 0.42, R * 0.15, { belly: 0.9, wobble: 0.2 }),
+  }]
+  let centre = P(disc(cam, R * 0.22, R * 0.04, 9, rng, 0.06), 'ink', 0.92)
+  const pollen: string[] = []
+  for (let i = 0; i < 12; i++) {
+    const a = rng.range(0, Math.PI * 2), rr = R * rng.range(0.08, 0.22), q = cam.proj([Math.cos(a) * rr, R * 0.07, Math.sin(a) * rr])
+    pollen.push(circleD(q.x, q.y, rng.range(1, 2)))
   }
-  s += P(marks.join(''), 'd', 0.38)
-  s += dot(0, 0, R * 0.23, 'ink', 0.92)
-  for (let i = 0; i < 13; i++) {
-    const a = rng.range(0, Math.PI * 2), rr = R * rng.range(0.16, 0.3)
-    pollen.push(circleD(Math.cos(a) * rr, Math.sin(a) * rr, rng.range(1, 2.2)))
-  }
-  s += P(pollen.join(''), 'gold', 0.9)
-  return faceFlower(rng, view, R, squish, s)
+  centre += P(pollen.join(''), 'gold', 0.9)
+  return whorled(rng, view, cam, whorls, centre, { stemTop: R * 0.1, calyx: true, lift: R * 0.2 })
 }
 
 function anemone(rng: Rng, view: View): string {
-  const R = rng.range(28, 33), r0 = rng.range(0, 60), squish = squishFor(rng, view)
-  let s = ''
-  for (let i = 0; i < 6; i++) {
-    const a = r0 + i * 60 + rng.range(-8, 8), len = R * rng.range(0.9, 1.05)
-    s += G(`rotate(${f(a)})`, P(petal(rng, len, R * 0.52, { belly: 0.7, wobble: 0.07 }), 'b', i % 2 ? 0.9 : towardLight(0.35, 0.9)) + P(petal(rng, len * 0.7, R * 0.12, { wobble: 0.2 }), 'v', 0.45, `translate(${f(rng.range(-3, 3))} 0)`))
+  // two overlapping whorls of broad, rounded petals in a cup; a black button ringed with stamens
+  const R = rng.range(28, 33), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06)), off = rng.range(0, 360)
+  const broad = (k: number) => () => petal(rng, R * k * rng.range(0.92, 1.04), R * 0.5, { belly: 0.7, wobble: 0.06 })
+  const streak = () => petal(rng, R * 0.6, R * 0.1, { wobble: 0.2 })
+  const whorls: Whorl[] = [
+    { n: 3, rise: rng.range(28, 36), base: R * 0.08, off, jit: 8, shape: broad(1), tone: () => 'b', mark: streak },
+    { n: 3, rise: rng.range(40, 48), base: R * 0.06, off: off + 60, jit: 8, shape: broad(0.92), tone: () => 'l', mark: streak },
+  ]
+  let centre = P(disc(cam, R * 0.27, R * 0.08, 9, rng, 0.06), 'ink', 0.92)
+  const st: string[] = []
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + rng.r() * 0.2, rr = R * rng.range(0.3, 0.37), q = cam.proj([Math.cos(a) * rr, R * 0.1, Math.sin(a) * rr])
+    st.push(circleD(q.x, q.y, rng.range(1, 1.6)))
   }
-  s += dot(0, 0, R * 0.28, 'ink', 0.92)
-  const stamens: string[] = []
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2 + rng.r() * 0.2, rr = R * rng.range(0.3, 0.38)
-    stamens.push(circleD(Math.cos(a) * rr, Math.sin(a) * rr, rng.range(1, 1.7)))
-  }
-  s += P(stamens.join(''), 'ink', 0.75)
-  return faceFlower(rng, view, R, squish, s)
+  centre += P(st.join(''), 'ink', 0.75)
+  return whorled(rng, view, cam, whorls, centre, { stemTop: R * 0.1, calyx: true, markOp: 0.3, lift: R * 0.2 })
 }
 
 function daisy(rng: Rng, view: View): string {
-  // white rays with just a breath of the palette colour, and a sunny dome
-  const R = rng.range(24, 29), n = 15, squish = squishFor(rng, view)
-  // rays in three interleaved paths: rays in one path are 72° apart, so none of them overlap
-  const back: string[][] = [[], [], []], front: string[][] = [[], [], []]
-  for (let i = 0; i < n; i++) {
-    const a = (i * 360) / n + rng.range(-6, 6), len = R * rng.range(0.82, 1.04), d = petal(rng, len, R * 0.17, { belly: 0.9, wobble: 0.08 })
-    back[i % 3].push(mapD(d, rotP(a + 5, 1, 1)))
-    front[i % 3].push(mapD(d, rotP(a)))
-  }
-  let s = back.map((g) => P(g.join(''), 'shade', 0.75)).join('') + front.map((g) => P(g.join(''), 'cream', 0.97)).join('')
-  s += P(blob(rng, R * 0.27, R * 0.27, 0.08), 'gold', 0.95)
-  s += P(blob(rng, R * 0.16, R * 0.14, 0.15), 'amber', 0.6, `translate(${f(R * 0.06)} ${f(R * 0.06)})`)
-  return faceFlower(rng, view, R, squish, s)
+  // a full ring of slender white rays from the edge of a domed golden disc
+  const R = rng.range(24, 29), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06))
+  const whorls: Whorl[] = [{
+    n: 21, rise: rng.range(2, 8), base: R * 0.24, jit: 3,
+    shape: () => petal(rng, R * rng.range(0.74, 0.86), R * 0.085, { belly: 0.9, wobble: 0.06 }),
+    tone: () => 'cream', under: { tone: 'shade', shift: 4 },
+  }]
+  const centre = P(disc(cam, R * 0.27, R * 0.06, 9, rng, 0.05), 'gold', 0.97) +
+    P(disc(cam, R * 0.16, R * 0.12, 8, rng, 0.1), 'amber', 0.45)
+  return whorled(rng, view, cam, whorls, centre, { stemTop: R * 0.08, calyx: true, lift: R * 0.2 })
 }
 
 /* ---------- spikes ---------- */
@@ -302,14 +324,14 @@ function hyacinth(rng: Rng): string {
   const florets: Floret[] = []
   const rows = 8 // sketch: 11 rows of 4 (40 florets); 8 rows of 3, slightly larger (22 florets)
   for (let i = 0; i < rows; i++) {
-    const t = i / (rows - 1), y = -6 - t * H, w = W * (1 - 0.5 * Math.pow(t, 1.4)), per = t > 0.85 ? 2 : 3
+    const t = i / (rows - 1), y = -6 - t * H * 0.84, w = W * (1 - 0.6 * Math.pow(t, 1.2)), per = t > 0.7 ? 2 : 3
     for (let j = 0; j < per; j++) {
       const u = (j / (per - 1)) * 2 - 1, depth = 1 - Math.abs(u)
-      florets.push({ x: u * w + rng.range(-2, 2), y: y + rng.range(-2, 2), r: (6.2 - 2.6 * t) * 1.3 * rng.range(0.9, 1.1), z: depth + rng.r() * 0.4, t, back: rng.chance(0.35) })
+      florets.push({ x: u * w + rng.range(-2, 2), y: y + rng.range(-2, 2), r: (6.2 - 2.2 * t) * 1.3 * rng.range(0.9, 1.1), z: depth + rng.r() * 0.4, t, back: rng.chance(0.35) })
     }
   }
   florets.sort((a, b) => a.z - b.z)
-  let s = P(blob(rng, W * 1.05, H * 0.5, 0.1), 'm', 0.55, `translate(0 ${f(-6 - H * 0.45)})`)
+  let s = P(blob(rng, W * 0.9, H * 0.36, 0.1), 'm', 0.5, `translate(0 ${f(-6 - H * 0.4)})`)
   for (const fl of florets) {
     const col: Tone = fl.t > 0.85 ? 'l' : fl.back ? 'm' : rng.pick<Tone>(['b', 'l', 'b'])
     s += P(softStar(rng, fl.r, 6, 0.7), col, 0.92, `translate(${f(fl.x)} ${f(fl.y)}) rotate(${f(rng.range(0, 60))}) scale(1 ${f(rng.range(0.75, 1))})`)
@@ -322,24 +344,29 @@ function hyacinth(rng: Rng): string {
 }
 
 function snapdragon(rng: Rng): string {
-  // puffy two-lipped florets climbing a stem, tapering to green-tipped buds
-  const H = rng.range(60, 72), lean = rng.range(-0.12, 0.12)
-  let s = ''
-  const n = 10
+  // a spike of two-lipped florets, alternating sides and opening upward from the bottom: each a
+  // puffed pouch, a two-lobed upper lip, a broad three-lobed lower lip and a gold boss in its mouth;
+  // green-tipped buds close the spike
+  const H = rng.range(60, 72), lean = rng.range(-0.1, 0.1)
+  const L = new Layers()
+  const n = 7, buds = 4
+  const spine = (t: number): Pt => [lean * t * H + Math.sin(t * 3) * 1.5, -4 - t * H]
   for (let i = 0; i < n; i++) {
-    const t = i / (n - 1), y = -4 - t * H, x = lean * t * H + (i % 2 ? 4 : -4) * (1 - t), r = 8 * (1 - 0.55 * t)
-    if (t > 0.7) {
-      const green = 0.25 + (0.4 * (t - 0.7)) / 0.3
-      s += P(blob(rng, r * 0.55, r * 0.8, 0.1, 7), green < 0.5 ? 'l' : 'sage', 0.9, `translate(${f(x)} ${f(y)})`)
-      continue
-    }
-    const side = i % 2 ? 1 : -1
-    s += G(`translate(${f(x)} ${f(y)}) rotate(${f(side * rng.range(10, 30))})`,
-      P(blob(rng, r, r * 0.8, 0.12, 8), rng.chance(0.5) ? 'b' : 'm', 0.92) +
-      P(blob(rng, r * 0.7, r * 0.45, 0.15, 7), 'l', 0.9, `translate(${f(side * r * 0.25)} ${f(r * 0.45)})`) +
-      P(blob(rng, r * 0.3, r * 0.2, 0.2, 6), 'gold', 0.8, `translate(${f(side * r * 0.2)} ${f(r * 0.2)})`))
+    const t = (i / (n + buds - 1)) * 1.05, [cx, cy] = spine(t), side = i % 2 ? 1 : -1, r = 10.5 * (1 - 0.4 * t)
+    const put = (d: string, dx: number, dy: number, deg: number) =>
+      mapD(d, (p) => { const [x, y] = placeP(dx, dy, deg)(p); return [cx + side * x, cy + y] })
+    L.add(0, 'm', put(smooth(ruffle(rng, r * 1.1, r * 1.2, 2)), r * 0.1, r * 0.35, 60))          // pouch
+    L.add(1, 'b', put(smooth(ruffle(rng, r * 1.4, r * 1.05, 2)), r * 0.35, -r * 0.05, 38))       // upper lip
+    L.add(2, 'l', put(smooth(ruffle(rng, r * 1.6, r * 0.95, 3)), r * 0.4, r * 0.15, 128))        // lower lip
+    L.add(3, 'gold', put(blob(rng, r * 0.28, r * 0.2, 0.15, 6), r * 0.72, r * 0.12, 0))
   }
-  return s
+  for (let j = 0; j < buds; j++) {
+    const t = ((n + j) / (n + buds - 1)) * 1.02, [cx, cy] = spine(t), side = j % 2 ? 1 : -1, r = 4.6 * (1 - 0.55 * (j / buds))
+    L.add(1, j < 2 ? 'l' : 'sage', mapD(blob(rng, r * 0.6, r, 0.08, 7), placeP(cx + side * r * 0.35, cy, side * 18)))
+  }
+  const [tx, ty] = spine(1.02)
+  return line(`M0 0Q${f(tx * 0.5)} ${f(ty * 0.5)} ${f(tx)} ${f(ty)}`, 1, 'stem') +
+    [0, 1, 2, 3].map((b) => L.band(b, ['m', 'b', 'l', 'sage', 'gold'], b < 3, 0.85)).join('')
 }
 
 /* ---------- registry ---------- */

@@ -6,7 +6,9 @@ const shapes = (s: string) => (s.match(/<(path|circle|ellipse)\b/g) ?? []).lengt
 // The tulip is painted in 4–5 washes in the approved sketch. Spec: "Fix how a flower looks by reshaping
 // its outline, never by adding layers", so it is not padded up to 7.
 const MAX: Record<string, number> = { hyacinth: 24, snapdragon: 24 }
-const MIN: Record<string, number> = { tulip: 4 }
+// Whorled heads paint every petal of one tone and depth as one path (paper hairlines still part
+// them), so a 21-ray daisy seen from above is only a handful of shapes.
+const MIN: Record<string, number> = { tulip: 4, cosmos: 4, anemone: 4, daisy: 4 }
 
 for (const [kind, d] of Object.entries(FLOWER_DRAWERS)) for (const view of d.views) {
   const lo = MIN[kind] ?? 7, hi = MAX[kind] ?? 16

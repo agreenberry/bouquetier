@@ -1,12 +1,14 @@
 import type { Rng } from '../../src/rng'
 import type { Drawn } from './flowers'
-import { dot, f, G, line, P, type Tone } from './paint'
-import { at, blob, curve, petal, type Pt } from './shapes'
+import { dot, f, line, P, type Tone } from './paint'
+import { at, blob, curve, mapD, petal, placeP, type Pt } from './shapes'
 
 // Ported from painted-v13.html (:500-:560). Colour is a tone token (the palette colour set on the
 // element as --bq-c), never a hex. The heads attach at (0,0) with no stem; the planter draws stems.
 
 const D = Math.PI / 180
+const circleD = (x: number, y: number, r: number) =>
+  `M${f(x - r)} ${f(y)}A${f(r)} ${f(r)} 0 1 0 ${f(x + r)} ${f(y)}A${f(r)} ${f(r)} 0 1 0 ${f(x - r)} ${f(y)}Z`
 
 /** One tiny round flower: cream over a shade shadow, or (tinted) `v` over `l`. */
 const floret = (x: number, y: number, r: number, tint: boolean): string =>
@@ -89,19 +91,31 @@ function sepals(rng: Rng, n: number, len: number, spread: number): string {
 }
 
 function larkspur(rng: Rng, len: number): string {
-  const c = curve(len, rng.range(-0.2, 0.2) * len)
-  let s = line(c.d, 1, 'stem')
-  const n = 12
+  // a tall, slender spike: open five-petalled florets on short stalks, alternating sides, each with
+  // a pale eye and a spur swept back up the stem; closed buds tighten toward the tip
+  const c = curve(len, rng.range(-0.15, 0.15) * len)
+  const by: Record<string, string[]> = { m: [], b: [], l: [], v: [], d: [] }
+  let stalks = ''
+  const n = Math.max(4, Math.round(len / 12)), buds = 4, k = len < 60 ? 0.85 : 1
   for (let i = 0; i < n; i++) {
-    const t = 0.32 + (i / n) * 0.68, p = c.pt(t), a = c.ang(t), side = i % 2 ? 1 : -1, sz = 11 * (1 - 0.6 * (i / n))
-    const o: Pt = [p[0] + Math.cos((a + side * 90) * D) * sz * 0.45, p[1] + Math.sin((a + side * 90) * D) * sz * 0.45]
-    if (i > n - 4) { s += P(blob(rng, sz * 0.5, sz * 0.8, 0.1, 7), 'l', 0.9, `translate(${f(o[0])} ${f(o[1])}) rotate(${f(a + 90)})`); continue }
-    let fl = ''
-    for (const r of [-60, 0, 60]) fl += P(petal(rng, sz, sz * 0.48, { belly: 0.8, wobble: 0.15 }), rng.chance(0.4) ? 'l' : 'b', 0.88, `rotate(${f(r + rng.range(-12, 12))})`)
-    fl += dot(0, 0, sz * 0.2, 'd', 0.8)
-    s += G(`translate(${f(o[0])} ${f(o[1])}) rotate(${f(a + 90 + side * 25)})`, fl)
+    const t = 0.34 + (i / (n + buds - 1)) * 0.6, p = c.pt(t), a = c.ang(t), side = i % 2 ? 1 : -1
+    const sz = 6.5 * (1 - (0.3 * i) / n) * k * rng.range(0.92, 1.08)
+    const na = (a + side * 70) * D, o: Pt = [p[0] + Math.cos(na) * sz * 1.1, p[1] + Math.sin(na) * sz * 1.1]
+    stalks += `M${f(p[0])} ${f(p[1])}L${f(o[0])} ${f(o[1])}`
+    // the spur first, behind the face: a slim tail swept up along the stem
+    by.m.push(mapD(petal(rng, sz * 1.3, sz * 0.17, { bend: -side * 0.35, tip: 'point' }), placeP(o[0], o[1], a + 90 - side * 25)))
+    const spin = rng.range(0, 72), tone = i % 2 ? 'b' : 'l'
+    for (let j = 0; j < 5; j++) by[tone].push(mapD(petal(rng, sz, sz * 0.45, { belly: 0.8, wobble: 0.08 }), placeP(o[0], o[1], spin + j * 72)))
+    by.v.push(circleD(o[0], o[1], sz * 0.28))
+    by.d.push(circleD(o[0], o[1], sz * 0.1))
   }
-  return s
+  for (let j = 0; j < buds; j++) {
+    const t = 0.34 + ((n + j) / (n + buds - 1)) * 0.64, p = c.pt(Math.min(1, t)), a = c.ang(Math.min(1, t)), side = j % 2 ? 1 : -1
+    const r = 3.6 * (1 - 0.15 * j) * k
+    by[j < 2 ? 'b' : 'l'].push(mapD(petal(rng, r * 2.2, r * 0.8, { belly: 0.7 }), placeP(p[0], p[1], a + 90 + side * 30)))
+  }
+  return line(c.d, 0.9, 'stem') + line(stalks, 0.5, 'stem') +
+    (['m', 'b', 'l', 'v', 'd'] as Tone[]).map((t) => (by[t].length ? P(by[t].join(''), t, t === 'd' ? 0.7 : 0.92) : '')).join('')
 }
 
 function buds(rng: Rng, len: number): string {

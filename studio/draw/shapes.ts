@@ -140,3 +140,27 @@ export function ruffle(rng: Rng, w: number, h: number, lobes = 3): Pt[] {
   pts.push([-hw * 0.95, -h * 0.58], [-hw * 0.45, -h * 0.2])
   return pts
 }
+
+/* ---------- moving finished paths ---------- */
+
+const NUM = /-?\d+(?:\.\d+)?/g
+/** Move every coordinate pair of a smoothed (M/C/Z, absolute) path. */
+export function mapD(d: string, fn: (p: Pt) => Pt): string {
+  const n = (d.match(NUM) ?? []).map(Number), out: string[] = []
+  for (let i = 0; i + 1 < n.length; i += 2) {
+    const [x, y] = fn([n[i], n[i + 1]])
+    out.push(f(x), f(y))
+  }
+  let k = 0
+  return d.replace(NUM, () => out[k++])
+}
+/** As SVG `rotate(deg) translate(tx ty)`. */
+export const rotP = (deg: number, tx = 0, ty = 0) => ([x, y]: Pt): Pt => {
+  const c = Math.cos(deg * D), s = Math.sin(deg * D)
+  return [(x + tx) * c - (y + ty) * s, (x + tx) * s + (y + ty) * c]
+}
+/** As SVG `translate(tx ty) rotate(deg)`. */
+export const placeP = (tx: number, ty: number, deg: number) => (p: Pt): Pt => {
+  const [x, y] = rotP(deg)(p)
+  return [x + tx, y + ty]
+}
