@@ -49,7 +49,9 @@ for (const seed of ['a', 'b', 'c']) for (const dials of DIALS) {
       }
     })
     test("filler heads don't grow with the dials", () => {
-      for (const p of pieces.filter(p => p.kind === "queen anne's lace" || p.kind === "baby's breath")) expect(p.scale).toBe(o.size)
+      for (const p of pieces.filter(p => p.kind === "queen anne's lace")) expect(p.scale).toBe(o.size)
+      // baby's breath may shrink (to 3/4) to stand no taller than its neighbours, never grow
+      for (const p of pieces.filter(p => p.kind === "baby's breath")) { expect(p.scale).toBeLessThanOrEqual(o.size); expect(p.scale).toBeGreaterThanOrEqual(.75 * o.size - 1e-9) }
     })
     test('tucks are stemless heads of the tuck kinds; knots never hold tulips', () => {
       for (const p of pieces.filter(p => p.group === 'tuck')) { expect(TUCK_KINDS.has(p.kind as BloomKind)).toBe(true); expect(p.len).toBe(0) }
@@ -227,4 +229,21 @@ describe('art reaches no deeper into the box than overlap (real library boxes)',
       expect(deep).toEqual([])
     })
   }
+})
+
+test("baby's breath stands no taller than the plants beside it (real library)", () => {
+  const byId = new Map(library.meta.map(m => [m.id, m]))
+  let n = 0, over = 0
+  for (let i = 0; i < 20; i++) {
+    const g = plant({ seed: `bb${i}` }, SIZE, library.meta)
+    const far = (p: Piece) => Math.max(...artCorners(p, byId.get(p.art)!).map(([x, y]) => g.outline.outside(x, y)))
+    const grown = g.pieces.filter(p => p.role === 'bloom' || p.role === 'filler' || p.role === 'greenery')
+    for (const p of grown.filter(p => p.kind === "baby's breath")) {
+      n++
+      const t = Math.max(0, ...grown.filter(q => q.kind !== "baby's breath" && Math.hypot(q.x - p.x, q.y - p.y) < 80).map(far))
+      if (far(p) > t + 1) over++
+    }
+  }
+  // the few left over sit where overlap won't let the stem shorten further
+  expect(over / n).toBeLessThan(.08)
 })

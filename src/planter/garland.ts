@@ -15,6 +15,8 @@ export const KNOT_KINDS: ReadonlySet<BloomKind> = new Set<BloomKind>(['rose', 'p
 const SPIKES: ReadonlySet<string> = new Set(['hyacinth', 'snapdragon'])
 const WISPS = ['tendril', 'buds', "queen anne's lace", 'larkspur', 'grass', 'sweet pea', 'snapdragon', 'tendril']
 const TAILS = ['tendril', 'buds', "baby's breath", 'grass']
+/** Kept no taller than its neighbours (see the end of garland). */
+const SHORT = "baby's breath"
 const D = Math.PI / 180
 /** The shortest stem a tulip is drawn on (at reach 110, size 1). */
 const TULIP_STEM = 30
@@ -456,6 +458,40 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     const h = rng.pick(homes), kind = rng.pick(wispKinds), hi = info.get(h)!
     if (roleOf(kind) === 'greenery' && !keepGreen()) continue
     add({ kind, color: roleOf(kind) === 'greenery' ? undefined : colorFor(kind), spot: h.anchor, len: rng.range(80, 140) * (.5 + o.wildness), scale: .8, z: 1.4 + rng.r(), delay: h.delay + .5, group: 'wisp', gn: hi.gn, normals: h.normals, u: hi.u })
+  }
+
+  // baby's breath stands no taller than the tallest plant beside it (a tall cloud on its own pulls the eye):
+  // first a shorter stem, then a smaller cloud
+  const byId = new Map(meta.map((m) => [m.id, m]))
+  const far = (p: Piece, m: ArtMeta) => Math.max(...artCorners(p, m).map(([x, y]) => outline.outside(x, y)))
+  const deep = (p: Piece, m: ArtMeta) => Math.max(...artRim(p, m).map(([x, y]) => outline.depth(x, y)))
+  const near = 80 * o.size
+  for (const p of pieces) {
+    if (p.kind !== SHORT || !(p.len > 4)) continue
+    const m = byId.get(p.art)!
+    let target = 0
+    for (const q of pieces) {
+      if (q.kind === SHORT || (q.role !== 'bloom' && q.role !== 'filler' && q.role !== 'greenery')) continue
+      if (Math.hypot(q.x - p.x, q.y - p.y) < near) target = Math.max(target, far(q, byId.get(q.art)!))
+    }
+    if (far(p, m) <= target) continue
+    // the longest stem that stands no taller, else the shortest the overlap allows
+    const len0 = p.len, bend0 = p.bend ?? 0, at = (len: number) => { p.len = len; p.bend = bend0 * (len / len0) }
+    let best = len0
+    for (let k = 1; k <= 12; k++) {
+      const len = len0 - (k / 12) * (len0 - 4)
+      at(len)
+      if (deep(p, m) > o.overlap) break
+      best = len
+      if (far(p, m) <= target) break
+    }
+    at(best)
+    // still taller on the shortest stem: the cloud itself shrinks, to three quarters at most
+    const sc0 = p.scale
+    for (let k = 1; k <= 5 && far(p, m) > target; k++) {
+      p.scale = sc0 * (1 - .05 * k)
+      if (deep(p, m) > o.overlap) { p.scale = sc0 * (1 - .05 * (k - 1)); break }
+    }
   }
   return pieces
 }
