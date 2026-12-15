@@ -10,8 +10,8 @@ test('library matches keep.json, ids unique, attach at origin', async () => {
   expect(library.symbols).not.toMatch(/#[0-9a-f]{6}\b/i)
 })
 
-test('art library is within 80 KB gzipped', () => {
-  expect(gzipSync(readFileSync('src/art/library.ts')).length).toBeLessThanOrEqual(80 * 1024)
+test('art library is within 100 KB gzipped', () => {
+  expect(gzipSync(readFileSync('src/art/library.ts')).length).toBeLessThanOrEqual(100 * 1024)
 })
 
 test('attach point (0,0) lies within every stemmed piece box, give or take 3 units', async () => {

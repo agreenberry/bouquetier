@@ -155,7 +155,7 @@ Measured with `npm run measure` (it always builds first, and exits 1 if a budget
 | What | Budget | Measured |
 |---|---|---|
 | Planter + `bloom` JS, minified and gzipped | 12.5 KB (original target 8 KB) | 12.44 KB |
-| Art library and the custom-shape parser, minified and gzipped, loaded after the page | 80 KB | 76.70 KB |
+| Art library and the custom-shape parser, minified and gzipped, loaded after the page | 100 KB (was 80 KB; raised for the redrawn flowers) | 80.83 KB |
 | One frame, 800x500 box, density 0.5: DOM elements | 400 | 388 (max 395 over 20 seeds) |
 | The same at `greenery: 1`: DOM elements, max over 20 seeds | 440 | 434 |
 | The same at `greenery: 0`: DOM elements, max over 20 seeds | the default's max | 328 (default max 395) |

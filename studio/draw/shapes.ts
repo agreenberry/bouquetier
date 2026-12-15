@@ -123,3 +123,20 @@ export function softStar(rng: Rng, r: number, k = 6, inner = 0.55): string {
 export function leaf(rng: Rng, len: number, fill: Fixed = 'leaf', wid = 0.2): string {
   return P(petal(rng, len, len * wid, { belly: 1.15, tip: 'point', bend: rng.range(-0.2, 0.2), wobble: 0.1 }), fill, 0.85)
 }
+
+/**
+ * A ruffled petal, base at (0,0), growing toward −y: a narrow claw that opens into a broad,
+ * scalloped top edge of `lobes` soft lobes (the frilly rim of a peony or carnation petal).
+ */
+export function ruffle(rng: Rng, w: number, h: number, lobes = 3): Pt[] {
+  const hw = w / 2, pts: Pt[] = [[0, 0], [hw * 0.45, -h * 0.2], [hw * 0.95, -h * 0.58]]
+  const n = lobes * 2
+  for (let k = 0; k <= n; k++) {
+    const u = k / n, x = hw * (1 - 2 * u) * (k === 0 || k === n ? 1 : 0.96)
+    const arch = Math.sin(Math.PI * u) * 0.12 // the rim domes a little in the middle
+    const y = k % 2 ? -h * (0.8 + arch + rng.range(-0.04, 0.03)) : -h * (0.9 + arch + rng.range(-0.04, 0.06))
+    pts.push([x + rng.range(-0.04, 0.04) * w, y])
+  }
+  pts.push([-hw * 0.95, -h * 0.58], [-hw * 0.45, -h * 0.2])
+  return pts
+}

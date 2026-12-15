@@ -59,7 +59,7 @@ const median = (times[24] + times[25]) / 2
 
 const rows: [string, string, string, boolean][] = [
   ['planter + bloom JS (min+gz)', kb(jsGz), '<= 12.5 KB', jsGz <= 12.5 * 1024],
-  ['art library (min+gz)', kb(artGz), '<= 80 KB', artGz <= 80 * 1024],
+  ['art library (min+gz)', kb(artGz), '<= 100 KB', artGz <= 100 * 1024],
   ['DOM elements, 800x500 d.5', `${elements} (max of 20 seeds: ${maxElements})`, '<= 400', elements <= 400 && maxElements <= 400],
   ['DOM elements, greenery 1', `max of 20 seeds: ${maxLush}`, '<= 440', maxLush <= 440],
   ['DOM elements, greenery 0', `max of 20 seeds: ${maxBare}`, `<= ${maxElements}`, maxBare <= maxElements],

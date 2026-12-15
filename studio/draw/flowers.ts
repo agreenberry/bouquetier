@@ -1,7 +1,7 @@
 import type { Rng } from '../../src/rng'
 import type { BloomKind, View } from '../../src/types'
 import { dot, f, G, P, PG, type Fixed, type Tone } from './paint'
-import { blob, crescent, frag, petal, S, softStar, spoon, type Pt } from './shapes'
+import { blob, crescent, petal, ruffle, S, smooth, softStar, spoon, type Pt } from './shapes'
 
 /** Art drawn with its attach point at (0,0); the head grows toward −y. */
 export type Drawn = { svg: string }
@@ -141,55 +141,78 @@ function rose(rng: Rng, view: View): string {
 /* ---------- peony ---------- */
 
 /**
- * A dome of crumpled fragments, each its own wash, then a few dark creases (one path).
- * `grow` enlarges the fragments to cover the dome with fewer of them than the sketch used.
+ * A peony is a ball of ruffled petals sitting in a low cup of broad guard petals. Every petal is
+ * placed on a hemisphere in 3D, tipped toward the viewer by `tilt` (side ≈ 15°, three ≈ 40°,
+ * top = 90°), then painted back to front. Same-tone petals in one depth band share a path (their
+ * paper-gap outlines still separate them), so the head stays a dozen shapes however many petals.
  */
-function peonyDome(rng: Rng, rx: number, ry: number, cy: number, n: number, full: boolean, grow: number): string {
-  const bits: { x: number; y: number; out: number; k: number }[] = []
-  for (let i = 0; i < n; i++) {
-    const a = full ? rng.range(0, Math.PI * 2) : rng.range(Math.PI * 1.05, Math.PI * 1.95), k = Math.sqrt(rng.r())
-    const x = Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k
-    bits.push({ x, y, out: Math.atan2(y - cy, x) / D + 90, k })
-  }
-  // back to front, outer to inner, so the middle sits on top
-  bits.sort((p, q) => (full ? q.k - p.k : p.y - q.y))
-  let s = ''
-  for (const b of bits) {
-    const lit = b.x < 0 && b.y < cy
-    const col: Tone = full ? (b.k < 0.45 ? rng.pick<Tone>(['v', 'l']) : rng.pick<Tone>(['l', 'b'])) : lit ? rng.pick<Tone>(['v', 'l']) : rng.pick<Tone>(['l', 'b', 'l'])
-    s += PG(frag(rng, rng.range(10, 14) * grow, rng.range(9, 13) * grow), col, `translate(${f(b.x)} ${f(b.y + 5)}) rotate(${f(b.out + rng.range(-25, 25))})`)
-  }
-  const creases: string[] = []
-  for (let i = 0; i < 3; i++) {
-    const a = rng.range(0, Math.PI * 2), k = rng.range(0.1, 0.5)
-    const d = crescent(rng, rng.range(4, 6), rng.range(2.2, 3), 1, 0.03)
-    creases.push(mapD(d, placeP(Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k * (full ? 1 : 0.5) - (full ? 0 : 2), 180 + rng.range(-30, 30))))
-  }
-  return s + P(creases.join(''), 'd', 0.55)
-}
-
 function peony(rng: Rng, view: View): string {
-  const sx = rng.range(0.92, 1.06)
-  if (view === 'top') {
-    let s = ''
-    const r0 = rng.range(0, 60)
-    for (let i = 0; i < 6; i++) s += PG(spoon(rng, rng.range(29, 32), 28), i % 2 ? 'm' : 'b', `rotate(${f(r0 + i * 60 + rng.range(-6, 6))})`)
-    // sketch: 7 inner petals at 51.4°; 5 broader ones keep the ring closed
-    for (let i = 0; i < 5; i++) s += PG(spoon(rng, rng.range(19, 22), 22), i % 2 ? 'b' : 'l', `rotate(${f(r0 + 25 + i * 72 + rng.range(-8, 8))})`)
-    s += peonyDome(rng, 10, 10, 0, 4, true, 1.15) // sketch: 8 fragments
-    return G(`translate(0 -26) scale(${f(sx)} ${f(rng.range(0.86, 0.95))})`, s)
+  const tilt = (view === 'top' ? 90 : view === 'three' ? rng.range(36, 44) : rng.range(10, 18)) * D
+  const R = rng.range(19, 21), sx = rng.range(0.94, 1.06), spin = rng.range(0, 360)
+  const ct = Math.cos(tilt), st = Math.sin(tilt)
+  // 3D (x right, y up, z toward us) → screen; z' > 0 faces us
+  // side and three-quarter balls stand a little taller than wide
+  const E = view === 'top' ? 1 : 1.15
+  const proj = ([x, y, z]: [number, number, number]) => ({ x: x * sx, y: -(y * E * ct - z * st), z: z * ct + y * E * st })
+  let bottom = 0
+  type Pet = { z: number; band: number; tone: Tone; d: string }
+  const pets: Pet[] = []
+  const put = (base: [number, number, number], dir: [number, number, number], w: number, h: number, lobes: number, band: number, tone: Tone) => {
+    const b = proj(base), t = proj(dir)
+    const len = Math.hypot(t.x, t.y), deg = len < 0.2 ? rng.range(0, 360) : Math.atan2(t.y, t.x) / D + 90
+    const sl = 0.45 + 0.55 * Math.min(1, len), sw = 0.8 + 0.2 * Math.abs(t.z)
+    const pts = ruffle(rng, w, h, lobes).map(([x, y]): Pt => [x * sw, y * sl])
+    if (band === 0 || band === 3) bottom = Math.max(bottom, b.y)
+    pets.push({ z: b.z, band, tone, d: mapD(smooth(pts), placeP(b.x, b.y, deg)) })
   }
-  let s = ''
-  // the bowl: broad outer petals behind
-  s += PG(S(rng, [[-2, -2], [-14, -6], [-26, -14], [-32, -26], [-30, -36], [-24, -38], [-16, -32], [-8, -22]], 0.6, sx), 'm')
-  s += PG(S(rng, [[2, -2], [14, -5], [26, -13], [32, -25], [31, -35], [25, -37], [17, -31], [9, -20]], 0.6, sx), 'm')
-  // the crumpled dome (sketch: 14 fragments in three-quarter, 13 from the side)
-  s += view === 'three' ? peonyDome(rng, 22 * sx, 12, -32, 10, true, 1.1) : peonyDome(rng, 22 * sx, 20, -26, 10, false, 1.1)
-  // the bowl: front petals cupping it
-  s += PG(S(rng, [[-22, -24], [-24, -14], [-16, -5], [-6, -1], [2, -3], [-2, -12], [-8, -22], [-16, -28]], 0.6, sx), 'b')
-  s += PG(S(rng, [[22, -25], [23, -14], [16, -5], [6, -1], [-2, -3], [2, -14], [9, -24], [16, -28]], 0.6, sx), 'm')
-  s += PG(S(rng, [[-15, -20], [-15, -10], [-8, -3], [0, -1], [8, -3], [14, -9], [14, -19], [7, -16], [0, -19], [-7, -16]], 0.5, sx), 'b')
-  return G(`rotate(${f(rng.range(-6, 6))})`, s)
+  // guard petals: a cup of broad petals below the ball, flaring up and out
+  const ng = 7
+  for (let i = 0; i < ng; i++) {
+    const th = (spin + (i * 360) / ng + rng.range(-12, 12)) * D, s = Math.sin(th), c = Math.cos(th)
+    // from above the whole cup lies under the ball; from the side the near guards wrap its front
+    const front = view !== 'top' && c > 0.2, k = front ? 0.78 : 1
+    put([s * R * 0.5, -R * 0.5, c * R * 0.5], [s * 0.5, 0.87, c * 0.5], rng.range(23, 27) * k, rng.range(20, 24) * k, 2,
+      front ? 3 : 0, front ? rng.pick<Tone>(['b', 'l']) : rng.chance(0.5) ? 'm' : 'b')
+  }
+  // the ball: rings of ruffled petals by latitude, smaller and paler toward the crown
+  const rings: [lat: number, n: number, w: number, h: number][] = [[8, 9, 18, 15], [32, 8, 16, 13], [56, 6, 14, 11], [80, 4, 12, 10]]
+  for (const [lat, n, w, h] of rings) {
+    const off = rng.range(0, 360)
+    for (let i = 0; i < n; i++) {
+      const la = (lat + rng.range(-6, 6)) * D, th = (off + (i * 360) / n + rng.range(-10, 10)) * D
+      const N: [number, number, number] = [Math.cos(la) * Math.sin(th), Math.sin(la), Math.cos(la) * Math.cos(th)]
+      const z = proj(N).z
+      if (z < (view === 'top' ? -0.25 : 0.05)) continue // hidden behind the ball or its front rows
+      const crown = lat > 50
+      const tone: Tone = crown ? rng.pick<Tone>(['v', 'l', 'v']) : z < 0.3 ? rng.pick<Tone>(['b', 'l']) : rng.pick<Tone>(['l', 'l', 'v'])
+      const k = rng.range(0.9, 1.12)
+      // the petal stands from inside the ball out through its surface
+      put([N[0] * R * 0.55, N[1] * R * 0.55, N[2] * R * 0.55], N, w * k, h * k, 2, z < 0.35 ? 1 : 2, tone)
+    }
+  }
+  pets.sort((p, q) => p.band - q.band || p.z - q.z)
+  // merge by band and tone, keeping the bands' order; within a band, darker tones first
+  const order: Tone[] = ['d', 'm', 'b', 'l', 'v']
+  // shadow between the petals, kept up inside the ball so it never shows below the cup
+  let s = P(blob(rng, R * 0.95 * sx, R * (0.5 + 0.4 * st), 0.08, 8), 'm', 0.9, `translate(0 ${f(-R * 0.15 * ct)})`)
+  const creases: string[] = []
+  for (let band = 0; band < 4; band++) {
+    for (const tone of order) {
+      const ds = pets.filter((p) => p.band === band && p.tone === tone).map((p) => p.d)
+      if (ds.length) s += PG(ds.join(''), tone)
+    }
+    if (band === 1) s += P(blob(rng, R * 0.5 * sx, R * 0.3, 0.2, 7), 'b', 0.35, `translate(0 ${f(-R * 0.35 * st)})`)
+  }
+  for (let i = 0; i < 4; i++) {
+    // deep folds on the face turned toward us, never on the silhouette
+    const la = rng.range(view === 'top' ? 50 : 20, view === 'top' ? 80 : 55) * D, th = rng.range(-70, 70) * D
+    const p = proj([Math.cos(la) * Math.sin(th), Math.sin(la), Math.cos(la) * Math.cos(th)])
+    creases.push(mapD(crescent(rng, rng.range(3, 4.5), rng.range(1.6, 2.2), 0.7, 0.03), placeP(p.x * R, p.y * R, 180 + rng.range(-40, 40))))
+  }
+  s += P(creases.join(''), 'd', 0.45)
+  if (view === 'top') return G(`translate(0 -24) rotate(${f(rng.range(0, 360))})`, s)
+  // seat the cup's base on the attach point; a calyx shows under it
+  return G(`translate(0 ${f(-bottom)}) rotate(${f(rng.range(-6, 6))})`, G(`translate(0 ${f(bottom - 2)})`, sepals(rng, 3, 7, 45, true)) + s)
 }
 
 /* ---------- sweet pea ---------- */
