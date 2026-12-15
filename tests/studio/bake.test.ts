@@ -27,7 +27,7 @@ test('attach point (0,0) lies within every stemmed piece box, give or take 3 uni
 // to a ladder: a peony is the biggest head, a rose next, then the open flowers, then tulip and sweet pea.
 // [lo, hi] bound each kind's mean largest side; no single drawing passes `cap`. Spikes are tall by habit.
 const LADDER: Record<string, [number, number]> = {
-  peony: [52, 62], rose: [44, 54], anemone: [40, 50], cosmos: [40, 50], daisy: [38, 48],
+  peony: [52, 62], rose: [44, 54], cosmos: [40, 50], anemone: [36, 44], daisy: [38, 48],
   tulip: [34, 42], 'sweet pea': [32, 40],
 }
 const CAP = 68

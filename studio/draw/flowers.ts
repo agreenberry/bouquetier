@@ -295,7 +295,7 @@ function cosmos(rng: Rng, view: View): string {
 
 function anemone(rng: Rng, view: View): string {
   // two overlapping whorls of broad, rounded petals in a cup; a black button ringed with stamens
-  const R = rng.range(25, 29), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06)), off = rng.range(0, 360)
+  const R = rng.range(21, 24.5), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06)), off = rng.range(0, 360)
   const broad = (k: number) => () => petal(rng, R * k * rng.range(0.92, 1.04), R * 0.5, { belly: 0.7, wobble: 0.06 })
   const streak = () => petal(rng, R * 0.6, R * 0.1, { wobble: 0.2 })
   const whorls: Whorl[] = [
