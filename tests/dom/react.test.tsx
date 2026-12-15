@@ -10,6 +10,8 @@ import { META } from '../fixtures/meta'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 const symbols = META.map((m) => `<symbol id="${m.id}"></symbol>`).join('')
 const lib = { library: { symbols, meta: META } }
+// the planter loads with the art (src/engine.ts); load it once up front so flush() needn't wait on its first transform
+beforeAll(async () => { await import('../../src/engine') })
 const flush = async () => { await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)) }) }
 
 let ros: FakeRO[] = []
@@ -66,7 +68,7 @@ test('removing a prop re-blooms: one frame, same as a fresh bloom', async () => 
   await act(async () => { root.render(<Bloom seed="r" />) })
   await flush()
   expect(host.querySelectorAll('svg.bq-frame')).toHaveLength(1)
-  const norm = (h: string) => h.replace(/bq[a-z0-9]+-(clip|out)/g, 'bqN-$1') // frame ids differ (per-module prefix + counter)
+  const norm = (h: string) => h.replace(/bq[a-z0-9]+-clip/g, 'bqN-clip') // frame ids differ (per-module prefix + counter)
   const got = norm(host.querySelector('svg.bq-frame')!.innerHTML)
   const fresh = document.createElement('div'); document.body.appendChild(fresh)
   bloomMod.bloom(fresh, { seed: 'r' }); await flush()

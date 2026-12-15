@@ -14,7 +14,8 @@ export const turnTo = (from: number, to: number): number => {
  * its edge's outward normal, so it grows out from the frame rather than along it. A leaf, set off its own stem, may lean further.
  */
 export const MIN_OUT: Record<'greenery' | 'filler' | 'bloom' | 'leaf', number> = { greenery: 30, filler: 30, bloom: 30, leaf: 15 }
-export const DRAPERS: ReadonlySet<string> = new Set(['tendril', 'buds', 'eucalyptus', 'olive', 'sweet pea', "baby's breath"])
+/** Greenery that may hang under an edge facing down (blooms and fillers grow straight out, which there is down). */
+export const DRAPERS: ReadonlySet<string> = new Set(['tendril', 'eucalyptus', 'olive'])
 
 const PULL: Record<string, [number, number]> = { greenery: [.55, .85] }
 /** How far (degrees, either way) a bloom or filler may stray from straight out; its stem's bow adds the softness. */

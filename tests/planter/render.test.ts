@@ -134,8 +134,9 @@ describe('layering', () => {
     const firstBloom = uses.findIndex((u) => bloom.has(u))
     expect(lastGreen).toBeLessThan(firstBloom)
   })
-  test('stems are drawn only outside the box, so none ends in view', () => {
-    expect(body).toMatch(/<g clip-path="url\(#l-out\)"><path class="bq-line bq-s-stem"/)
-    expect(body.match(/bq-s-stem/g)!.length).toBe((body.match(/<g clip-path="url\(#l-out\)">.*?<\/g>/)![0].match(/bq-s-stem/g) ?? []).length)
+  test('stems are drawn only from where they leave the box, so none ends in view', () => {
+    const starts = [...body.matchAll(/class="bq-line bq-s-stem"[^>]* d="M([-\d.]+) ([-\d.]+)C/g)].map((m) => [+m[1], +m[2]])
+    expect(starts.length).toBeGreaterThan(20)
+    for (const [x, y] of starts) expect(g.outline.signed(x, y)).toBeGreaterThanOrEqual(-0.2)
   })
 })

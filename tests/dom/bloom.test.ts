@@ -6,6 +6,8 @@ import { META } from '../fixtures/meta'
 
 const symbols = META.map((m) => `<symbol id="${m.id}"></symbol>`).join('')
 const lib = { library: { symbols, meta: META } }
+// the planter loads with the art (src/engine.ts); load it once up front so flush() needn't wait on its first transform
+beforeAll(async () => { await import('../../src/engine') })
 const flush = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)) }
 
 let ros: FakeRO[] = []
@@ -63,7 +65,7 @@ test('mounts one aria-hidden svg and one sprite for two frames', async () => {
   expect(a.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
   expect(a.querySelector('svg')!.getAttribute('class')).toContain('bq-frame')
   const ids = [...document.querySelectorAll('clipPath')].map((c) => c.id); expect(new Set(ids).size).toBe(ids.length)
-  expect(ids).toHaveLength(4) // per frame: the content clip and the stems' outside clip
+  expect(ids).toHaveLength(2)
 })
 
 test('static element becomes relative; other positions untouched', async () => {
@@ -283,7 +285,7 @@ test('two copies of the package on one page never share frame ids', async () => 
   const a = box(800, 500), b = box(800, 500)
   one.bloom(a, { seed: 'c' }); two.bloom(b, { seed: 'c' }); await flush()
   const ids = [...document.querySelectorAll('clipPath')].map((c) => c.id)
-  expect(ids).toHaveLength(4); expect(new Set(ids).size).toBe(4)
+  expect(ids).toHaveLength(2); expect(new Set(ids).size).toBe(2)
 })
 
 const greenIds = new Set(META.filter((m) => m.role === 'greenery').map((m) => '#' + m.id))

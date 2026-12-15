@@ -1,6 +1,6 @@
 import type { ArtMeta, Piece } from '../types'
 import type { Garden } from './plant'
-import { stemCurve, stemPath } from './stem'
+import { stemAt, stemCurve, stemPath } from './stem'
 
 /** `shift`: seconds of growth already played, so a redraw mid-growth carries on instead of starting over. */
 export type RenderOpts = { id: string; animate: boolean; shift?: number }
@@ -24,9 +24,15 @@ export function renderGarden(g: Garden, meta: ArtMeta[], r: RenderOpts): { defs:
   const id = r.id.replace(/[^A-Za-z0-9_-]/g, '-')
   const { width, height } = g.size
   const inset = Math.max(0, Math.min(g.options.overlap, 0.45 * Math.min(width, height)))
-  // stems show only outside the box, so every stem comes out of its edge and no stem's end is ever seen
-  const defs = `<clipPath id="${id}-clip"><path clip-rule="evenodd" d="${HUGE} ${g.outline.insetD(inset)}"/></clipPath>` +
-    `<clipPath id="${id}-out"><path clip-rule="evenodd" d="${HUGE} ${g.outline.d}"/></clipPath>`
+  const defs = `<clipPath id="${id}-clip"><path clip-rule="evenodd" d="${HUGE} ${g.outline.insetD(inset)}"/></clipPath>`
+  /** Where a stem comes out of the box (0 if its base is outside already, 1 if it never does). */
+  const exit = (p: Piece) => {
+    if (g.outline.signed(p.x, p.y) >= 0) return 0
+    let lo = 0, hi = 1
+    if (g.outline.signed(...stemCurve(p).end) < 0) return 1
+    for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2, q = stemAt(p, m); if (g.outline.signed(q.x, q.y) < 0) lo = m; else hi = m }
+    return hi
+  }
 
   const byId = new Map(meta.map((m) => [m.id, m]))
   const sorted = g.pieces.map((p, i) => ({ p, i })).sort((a, b) => a.p.z - b.p.z || a.i - b.i).map((e) => e.p)
@@ -42,7 +48,9 @@ export function renderGarden(g: Garden, meta: ArtMeta[], r: RenderOpts): { defs:
     let x = p.x, y = p.y
     if (stemmed) {
       ;[x, y] = stemCurve(p).end
-      stems += `<path class="bq-line bq-s-stem" pathLength="1" d="${stemPath(p)}" stroke-width=".9" fill="none"${r.animate ? ` style="${delay(p)}"` : ''}/>`
+      // drawn only from where it leaves the box, so every stem comes out of its edge and no stem's end is seen
+      const t0 = exit(p)
+      if (t0 < 1) stems += `<path class="bq-line bq-s-stem" pathLength="1" d="${stemPath(p, t0)}" stroke-width=".9" fill="none"${r.animate ? ` style="${delay(p)}"` : ''}/>`
     }
     if (!finite(x, y)) continue
     const s = bloomHead ? p.scale * 1.08 : p.scale
@@ -56,5 +64,5 @@ export function renderGarden(g: Garden, meta: ArtMeta[], r: RenderOpts): { defs:
   const gv = g.options.greens
   const gs = gv ? ` style="${Object.entries(gv).map(([k, v]) => `--bq-g-${k}:${esc(v)}`).join(';')}"` : ''
   const cls = r.animate ? ' class="bq-grow"' : ''
-  return { defs, body: `<g clip-path="url(#${id}-clip)"${gs}${cls}>${back}<g clip-path="url(#${id}-out)">${stems}</g>${beds}${front}</g>` }
+  return { defs, body: `<g clip-path="url(#${id}-clip)"${gs}${cls}>${back}${stems}${beds}${front}</g>` }
 }

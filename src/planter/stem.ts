@@ -29,8 +29,15 @@ export function stemAt(p: Piece, t: number): { x: number; y: number; angle: numb
   return { x, y, angle: dx === 0 && dy === 0 ? p.dir : Math.atan2(dy, dx) / D }
 }
 
-/** The stem as path data: `M base C c1 c2 tip`. */
-export function stemPath(p: Piece): string {
+/** The stem as path data, `M from C c1 c2 tip`: the whole stem, or (t0 > 0) the part of it from t0 on. */
+export function stemPath(p: Piece, t0 = 0): string {
   const { c1, c2, end } = stemCurve(p)
-  return `M${f(p.x)} ${f(p.y)}C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(end[0])} ${f(end[1])}`
+  let a: Pt = [p.x, p.y], b = c1, c = c2
+  if (t0 > 0) {
+    // de Casteljau: the right-hand part of the cubic split at t0
+    const L = (u: Pt, v: Pt): Pt => [u[0] + (v[0] - u[0]) * t0, u[1] + (v[1] - u[1]) * t0]
+    const ab = L(a, b), bc = L(b, c), cd = L(c, end), abc = L(ab, bc), bcd = L(bc, cd)
+    a = L(abc, bcd); b = bcd; c = cd
+  }
+  return `M${f(a[0])} ${f(a[1])}C${f(b[0])} ${f(b[1])} ${f(c[0])} ${f(c[1])} ${f(end[0])} ${f(end[1])}`
 }

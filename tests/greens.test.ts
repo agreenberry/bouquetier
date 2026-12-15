@@ -1,4 +1,5 @@
-import { GREEN_SETS, greenVars, isColor } from '../src/greens'
+import { GREEN_SETS } from '../src/greens'
+import { greenVars, isColor } from '../src/planter/greenmix'
 test('the named sets are the spec table', () => {
   expect(GREEN_SETS.garden.leaf).toBe('#5f7f3f'); expect(GREEN_SETS.sage.leaf).toBe('#8a9a6c')
   expect(GREEN_SETS.forest.dark).toBe('#2a4f37'); expect(GREEN_SETS.olive.vein).toBe('#6c7a2c')

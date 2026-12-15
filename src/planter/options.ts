@@ -1,5 +1,7 @@
 import { freshSeed } from '../rng'
-import { GREEN_SETS, greenVars, isColor, type GreenToken } from '../greens'
+import { PALETTES } from '../palettes'
+import { GREEN_SETS, type GreenToken } from '../greens'
+import { greenVars, isColor } from './greenmix'
 import { shapeError } from './outline'
 import type { ArtMeta, BloomKind, BloomOptions, Corner, FillerKind, FlowerSpec, GreenKind, Kind } from '../types'
 
@@ -16,12 +18,7 @@ export type Resolved = Required<Omit<BloomOptions, 'flowers' | 'palette' | 'gree
   }
 }
 
-export const PALETTES: Record<'meadow' | 'blush' | 'dusk' | 'sorbet', string[]> = {
-  meadow: ['#9fb4d8', '#e8a242', '#e2a0a8', '#e0743f'],
-  blush: ['#d9879a', '#eab2b8', '#b6a8d4', '#f3c9c4'],
-  dusk: ['#9fb4d8', '#c3cce6', '#a99bd6', '#f0d58c'],
-  sorbet: ['#e0743f', '#d4654a', '#eda55a', '#e2a0a8'],
-}
+export { PALETTES }
 
 const BLOOMS: BloomKind[] = ['tulip', 'rose', 'peony', 'cosmos', 'anemone', 'daisy', 'sweet pea', 'hyacinth', 'snapdragon']
 const GREENS: GreenKind[] = ['fern', 'eucalyptus', 'olive', 'sprig', 'grass', 'tendril']

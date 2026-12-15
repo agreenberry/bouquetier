@@ -1,19 +1,21 @@
 import type { BloomOptions, Library, Piece, Size } from './types'
-import { plant, type Garden } from './planter/plant'
-import { renderGarden } from './planter/render'
-import { outlineFor, setCustom } from './planter/outline'
-import { GROW_CSS, STYLE_ID, TONE_CSS } from './style'
+import type { Garden } from './planter/plant'
+
+type Engine = typeof import('./engine')
 
 export type BloomHandle = { regrow(): void; update(options: BloomOptions): void; destroy(): void }
 
 type Loader = () => Promise<{ library: Library }>
 let loader: Loader = () => import('./art/library')
 let loaded: Promise<Library | null> | undefined
+// the planter and renderer, which arrive with the art (see loadLibrary)
+let E: Engine
 let counter = 0
 let warned = false
 // per copy of the package, so two copies on one page never share a frame id (the sprite and style are shared on purpose)
 const PREFIX = 'bq' + Math.random().toString(36).slice(2, 6)
 
+const STYLE_ID = 'bq-style'
 const SPRITE_ID = 'bq-sprite'
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -32,9 +34,10 @@ function warn(e: unknown): void {
 
 function loadLibrary(): Promise<Library | null> {
   // a failed import is forgotten, so the next bloom() tries again
-  // the custom-shape parser rides along with the art: neither is needed until the first frame is planted
-  return (loaded ??= Promise.all([Promise.resolve().then(loader), import('./planter/path')])
-    .then(([m, p]) => { setCustom(p.custom); return m.library })
+  // the planter (with the custom-shape parser and the stylesheet) rides along with the art: none of it is
+  // needed until the first frame is planted
+  return (loaded ??= Promise.all([Promise.resolve().then(loader), import('./engine')])
+    .then(([m, e]) => { E = e; return m.library })
     .catch((e) => { warn(e); loaded = undefined; return null }))
 }
 
@@ -43,7 +46,7 @@ function ensureShared(lib: Library): void {
   if (!document.getElementById(STYLE_ID)) {
     const st = document.createElement('style')
     st.id = STYLE_ID
-    st.textContent = TONE_CSS + GROW_CSS
+    st.textContent = E.TONE_CSS + E.GROW_CSS
     document.head.appendChild(st)
   }
   if (!document.getElementById(SPRITE_ID)) {
@@ -68,7 +71,7 @@ const span = (g: Garden) => (g.pieces.reduce((m, p) => Math.max(m, p.delay), 0) 
 /** Move each piece so it keeps its distance from the nearest corner (or its proportional place if there are none). */
 function replace(g: Garden, size: Size): Garden {
   const o = g.options
-  const outline = outlineFor(o.shape, size)
+  const outline = E.outlineFor(o.shape, size)
   const oc = g.outline.corners, nc = outline.corners
   const oldLen = g.outline.length, newLen = outline.length
   const pieces: Piece[] = g.pieces.map((p) => {
@@ -127,7 +130,7 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
       const wait = waiting()
       if (restart) grownAt = animate && !wait ? now() : -1
       const shift = animate && !wait && grownAt >= 0 ? (now() - grownAt) / 1000 : 0
-      const { defs, body } = renderGarden(g, lib.meta, { id, animate, shift })
+      const { defs, body } = E.renderGarden(g, lib.meta, { id, animate, shift })
       svg.innerHTML = defs + body
       svg.setAttribute('class', classes(animate, waiting()))
       svg.setAttribute('viewBox', `0 0 ${g.size.width} ${g.size.height}`)
@@ -161,7 +164,7 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
     const replant = (size: Size) => {
       if (!lib) return
       ensureShared(lib)
-      garden = plant(opts, size, lib.meta, say)
+      garden = E.plant(opts, size, lib.meta, say)
       plantedLen = garden.outline.length
       // keep the seed that was resolved so re-plants stay identical
       opts = { ...opts, seed: garden.options.seed }
@@ -197,7 +200,7 @@ export function bloom(el: HTMLElement, options?: BloomOptions): BloomHandle {
       seen = size
       if (!(size.width > 0) || !(size.height > 0)) { clear(); return }
       ensureShared(lib)
-      const len = outlineFor(garden.options.shape, size).length
+      const len = E.outlineFor(garden.options.shape, size).length
       if (Math.abs(len - plantedLen) / plantedLen > 0.4) replant(size)
       else garden = replace(garden, size)
       draw(garden!, growing())

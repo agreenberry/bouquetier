@@ -15,7 +15,7 @@ execSync('npm run build', { cwd: root, stdio: 'inherit' })
 
 const gz = (s: string | Buffer) => gzipSync(s, { level: 9 }).length
 const read = (f: string) => readFileSync(resolve(dist, f), 'utf8')
-// Budget: the original target was 8 KB; one size pass found nothing to cut without removing features, so it is 12.5 KB.
+// Budgets: the up-front script is bloom() alone; the planter loads with the art, which it can't plant without.
 // vite's library mode keeps whitespace, so measure what a consumer's minifier would ship
 const minified = (f: string) => transformSync(read(f), { minify: true, format: 'esm', target: 'es2023' }).code
 const kb = (n: number) => (n / 1024).toFixed(2) + ' KB'
@@ -38,7 +38,10 @@ for (const q = [...artFiles]; q.length;) for (const d of staticImports(read(q.po
 
 const sizes = [...jsFiles].map((f) => ({ f, gz: gz(minified(f)) })).sort((a, b) => b.gz - a.gz)
 const jsGz = sizes.reduce((n, s) => n + s.gz, 0)
-const artGz = [...artFiles].reduce((n, f) => n + gz(minified(f)), 0)
+// the lazy load is the art (library-*.js) and the planter that comes with it (the engine chunk and its imports)
+const isArt = (f: string) => /^library-/.test(f)
+const artGz = [...artFiles].filter(isArt).reduce((n, f) => n + gz(minified(f)), 0)
+const lazyJsGz = [...artFiles].filter((f) => !isArt(f)).reduce((n, f) => n + gz(minified(f)), 0)
 
 // the frame's own DOM: the <svg>, its <clipPath> and the body, but not the shared symbols or the stylesheet
 const count = (svg: string) => (svg.replace(/<symbol\b[\s\S]*?<\/symbol>/g, '').replace(/<style>[\s\S]*?<\/style>/, '').match(/<(?:path|use|g|svg|clipPath)\b/g) ?? []).length
@@ -58,7 +61,8 @@ times.sort((a, b) => a - b)
 const median = (times[24] + times[25]) / 2
 
 const rows: [string, string, string, boolean][] = [
-  ['planter + bloom JS (min+gz)', kb(jsGz), '<= 12.5 KB', jsGz <= 12.5 * 1024],
+  ['up-front JS (min+gz)', kb(jsGz), '<= 4 KB', jsGz <= 4 * 1024],
+  ['planter, loaded with the art', kb(lazyJsGz), '<= 15 KB', lazyJsGz <= 15 * 1024],
   ['art library (min+gz)', kb(artGz), '<= 100 KB', artGz <= 100 * 1024],
   ['DOM elements, 800x500 d.5', `${elements} (max of 20 seeds: ${maxElements})`, '<= 400', elements <= 400 && maxElements <= 400],
   ['DOM elements, greenery 1', `max of 20 seeds: ${maxLush}`, '<= 440', maxLush <= 440],

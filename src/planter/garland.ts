@@ -405,18 +405,8 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     if (!art) return 0
     const { x, y, anchor } = placed(sp)
     const rot = art.view === 'top' ? rng.range(-40, 40) : dir + 90
-    // reach: a tuck has no stem to shorten and is drawn centred on its point, so it reaches as far past the point as its
-    // box's farthest corner from its centre. Too big for the room left there, it shrinks a little, as a bloom head does;
-    // past that it is dropped.
-    const [bx, by, bw, bh] = art.box, [cx, cy] = art.center
-    const half = Math.hypot(Math.max(cx - bx, bx + bw - cx), Math.max(cy - by, by + bh - cy))
-    const room = 1.25 * o.reach - outline.outside(x, y)
-    let scale = sz * o.size
-    if (half * scale > room) {
-      if (room < .6 * half * scale) return 0
-      scale = room / half
-    }
-    const p: Piece = { art: art.id, role: 'bloom', kind: b.kind, x, y, dir, normals: normals.slice(), len: 0, rot, scale, mirror: false, z, delay, group: 'tuck', anchor }
+    // fit() keeps it within the reach (shrinking it a little, or dropping it) and the overlap
+    const p: Piece = { art: art.id, role: 'bloom', kind: b.kind, x, y, dir, normals: normals.slice(), len: 0, rot, scale: sz * o.size, mirror: false, z, delay, group: 'tuck', anchor }
     if (color !== undefined) p.color = color
     if (!fit(p, art)) return 0
     pieces.push(p)
@@ -454,14 +444,6 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
       if (clear(x, y, 22 - 8 * o.density) && rng.chance(.7 + .25 * o.density))
         tuck(sp, n, [n], rng.range(.45, .7) * (1 - .35 * s / arm.length), spec.t0 + (s / arm.length) * 1.5 + rng.range(.7, 1))
     }
-  }
-
-  // no bare bases: a stem that couldn't start on the box gets a bloom over its base.
-  // A base lies |lateral| from its outline point, so only a deep inward offset (a concave
-  // shape, a thin box) can leave it outside by more than 5; skip the rest without measuring.
-  for (const p of pieces.slice()) {
-    const i = info.get(p)
-    if (i && p.anchor.lateral < -5 && outline.outside(p.x, p.y) > 5) tuck(p.anchor, i.gn, p.normals, .55, p.delay + .3)
   }
 
   // wisps: longer, looser stems that start from inside a bunch (never from a lone end)

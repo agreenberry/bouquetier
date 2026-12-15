@@ -1,7 +1,5 @@
 import { GREEN_SETS } from './greens'
 
-export const STYLE_ID = 'bq-style'
-
 const FIXED: Record<string, string> = {
   ink: '#3a2430', cream: '#ffffff', shade: '#c4c7c0', dew: '#dfe6dc',
   gold: '#e5b34a', amber: '#c98a2b',
