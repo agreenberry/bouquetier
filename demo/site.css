@@ -143,6 +143,6 @@ footer a { color: inherit; }
   .hero-card { width: calc(100% - 5rem); padding: 2rem 1rem 1.6rem; }
   .hero h1 { font-size: 2rem; }
   .lede { font-size: 15px; }
-  .install code { font-size: 12px; }
+  .install code { font-size: 12px; white-space: normal; text-align: left; }
   .ex-stage { padding: 5rem 1.2rem; }
 }

@@ -12,15 +12,14 @@ Playground, examples and every flower: <https://agreenberry.github.io/bouquetier
 
 ## Install
 
-```sh
-npm install bouquetier
-```
-
-Or straight from GitHub (npm builds it on install; add `#v0.2.0` or a commit to pin a version):
+bouquetier installs straight from GitHub (npm builds it on install):
 
 ```sh
-npm install github:agreenberry/bouquetier
+npm install github:agreenberry/bouquetier          # latest
+npm install github:agreenberry/bouquetier#v0.2.0   # pinned to a release tag
 ```
+
+It isn't on the npm registry yet; once it is, `npm install bouquetier` will do the same.
 
 ESM only. `react` (19) is an optional peer dependency, needed only for `bouquetier/react`. Works with any bundler (Vite, webpack, Next.js, ...) and with TypeScript's `bundler` or `nodenext` module resolution.
 
