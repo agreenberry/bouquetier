@@ -34,18 +34,44 @@ function babysBreath(rng: Rng): string {
   return lines + blooms
 }
 
+/**
+ * A compound umbel seen from a little above the side: hair-fine rays fan from one point up to a
+ * flat, gently domed top, and each ends in its own small umbellet of pinpoint florets, with air
+ * between umbellets so the head reads as lace and not as one white mass.
+ */
 function queenAnnes(rng: Rng): string {
   const tint = rng.chance(0.3)
-  const W = rng.range(14, 19), k = 11
-  // the umbel is about 2W across: spokes reach a little short of W so their florets stay inside it
-  let s = P(blob(rng, W * 0.95, W * 0.36, 0.1), 'cream', 0.7, `translate(0 ${f(-W * 0.5)})`)
-  for (let i = 0; i < k; i++) {
-    const u = (i / (k - 1)) * 2 - 1, reach = (W - 4.6) * rng.range(0.9, 1.02)
-    const ex = u * reach, ey = -W * (0.25 + 0.55 * Math.cos((u * Math.PI) / 2)) + rng.range(-2, 2)
-    s += line(`M0 0L${f(ex)} ${f(ey)}`, 0.45, 'wire', 0.8)
-    s += floret(rng, ex, ey - 1.5, 6 + Math.floor(rng.r() * 4), 4.5, 1.3, 2.2, tint)
+  const R = rng.range(14.5, 18), H = R * rng.range(0.55, 0.68), tilt = 0.22, n = 15
+  // umbellet centres on a disc (sunflower spiral, jittered), tipped towards the viewer
+  const cells: { x: number; y: number; z: number; r: number }[] = []
+  for (let i = 0; i < n; i++) {
+    const rr = R * Math.sqrt((i + 0.6) / n) * rng.range(0.92, 1.03), th = i * 2.39996 + rng.range(-0.25, 0.25)
+    const z = Math.sin(th)                               // -1 back, 1 front
+    const dome = (1 - (rr / R) ** 2) * R * 0.12
+    cells.push({ x: Math.cos(th) * rr, y: -H - dome + z * rr * tilt, z, r: rng.range(2.4, 3.2) * (0.85 + 0.15 * (rr / R)) })
   }
-  return s + dot(0, -W * 0.78, 1.4, 'ink', 0.9)
+  cells.sort((a, b) => a.z - b.z)
+  let rays = '', hairs = '', wash = '', cream = ''
+  for (const c of cells) {
+    // the ray stops just under its umbellet, bending a touch outward on the way up
+    const bx = c.x * 0.55, by = c.y * 0.5
+    rays += `M0 0Q${f(bx)} ${f(by)} ${f(c.x)} ${f(c.y + 0.6)}`
+    // the umbellet is a tiny umbel of its own: pedicels up to a flat-topped little disc of florets
+    const m = 6 + Math.floor(rng.r() * 3), top = c.y - c.r * 0.7
+    // a soft grey cushion under each umbellet, so white florets still read on white paper
+    wash += P(blob(rng, c.r * 1.1, c.r * 0.42, 0.15, 7), tint ? 'l' : 'shade', 0.4, `translate(${f(c.x)} ${f(top + 0.5)})`)
+    for (let j = 0; j < m; j++) {
+      const q = c.r * Math.sqrt((j + 0.5) / m), t = j * 2.39996 + rng.range(-0.3, 0.3)
+      const px = c.x + Math.cos(t) * q, py = top + Math.sin(t) * q * tilt * 1.4 - (1 - (q / c.r) ** 2) * 0.5
+      hairs += `M${f(c.x)} ${f(c.y)}L${f(px)} ${f(py)}`
+      const fr = rng.range(0.55, 0.8)
+      cream += dot(px, py, fr, tint ? 'v' : 'cream', 1)
+    }
+  }
+  let s = line(rays, 0.4, 'wire', 0.75) + line(hairs, 0.25, 'wire', 0.6) + wash + cream
+  // many heads carry one dark floret at the very centre of the top
+  if (rng.chance(0.6)) s += dot(0, -H - R * 0.12 - 1, 0.9, 'ink', 0.85)
+  return s
 }
 
 /** Dark sepals hanging below a bud. */
