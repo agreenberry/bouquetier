@@ -39,7 +39,7 @@ for (const seed of ['a', 'b', 'c']) for (const dials of DIALS) {
       for (const p of pieces.filter(p => p.len > 0)) expect(outline.outside(p.x, p.y)).toBeLessThanOrEqual(3 + 1e-6)
     })
     test('nothing points into the box', () => {
-      for (const p of pieces.filter(p => p.role !== 'bed' && p.role !== 'fleck' && p.group !== 'tuck'))
+      for (const p of pieces.filter(p => p.role !== 'bed' && p.group !== 'tuck'))
         expect(outBy(p.dir, p.normals)).toBeGreaterThanOrEqual(((MIN_OUT as Record<string, number>)[p.role] ?? 0) - 1e-6)
     })
     test('tips stay within reach', () => {
@@ -103,7 +103,7 @@ test('density packs the same range: arms reach as far at any density', () => {
 test('only the listed kinds appear', () => {
   const pieces = plantOne('a', { flowers: ['rose', 'fern'], density: 1, wildness: 1 })
   const kinds = new Set(pieces.map(p => p.kind))
-  for (const k of kinds) expect(['rose', 'fern', 'bed', 'leaf', 'fleck']).toContain(k)
+  for (const k of kinds) expect(['rose', 'fern', 'bed', 'leaf']).toContain(k)
   expect(kinds.has('rose') && kinds.has('fern')).toBe(true)
 })
 test('a tulip-only mix plants no knot blooms and no tucks, and never throws', () => {
@@ -235,7 +235,7 @@ test('no stemless bloom lies alone: each overlaps a bed, greenery or a stemmed p
   const byId = new Map(library.meta.map(m => [m.id, m]))
   for (const seed of ['a', 'b', 'c', 'd', 'e']) for (const layout of ['frame', 'corners', 'crescent'] as const) {
     const g = plant({ seed, layout }, SIZE, library.meta)
-    const others = g.pieces.filter(p => p.group !== 'tuck' && p.role !== 'fleck')
+    const others = g.pieces.filter(p => p.group !== 'tuck')
     for (const t of g.pieces.filter(p => p.group === 'tuck')) {
       const m = byId.get(t.art)!, c = artDisc(t, m), rt = Math.min(m.box[2], m.box[3]) / 2 * t.scale
       const touches = others.some(q => {

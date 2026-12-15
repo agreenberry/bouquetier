@@ -166,7 +166,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     }
     return false
   }
-  const extra = (kind: 'leaf' | 'fleck' | 'bed') => {
+  const extra = (kind: 'leaf' | 'bed') => {
     const list = ix.byKind.get(kind)
     return list?.length ? rng.pick(list) : undefined
   }
@@ -478,7 +478,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
   // fallen off its stem; touching only other stemless blooms doesn't count. Box shapes stand in for the art: the
   // tuck's inscribed circle (a little inside it), against the other piece's rounded box rim and centre.
   const metaOf = new Map(meta.map((m) => [m.id, m]))
-  const held = pieces.filter((q) => q.group !== 'tuck' && q.role !== 'fleck').map((q) => {
+  const held = pieces.filter((q) => q.group !== 'tuck').map((q) => {
     const m = metaOf.get(q.art)!, d = artDisc(q, m), pts: [number, number][] = [[d.x, d.y], ...artRim(q, m)]
     // a planter stem holds a bloom too, where it shows (outside the box)
     if (stemmed(q, m)) for (let k = 0; k <= 6; k++) {

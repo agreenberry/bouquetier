@@ -1,7 +1,7 @@
 import type { Rng } from '../../src/rng'
 import type { Drawn } from './flowers'
 import { f, line, P, type Fixed } from './paint'
-import { at, blob, leaf, petal } from './shapes'
+import { at, leaf, petal } from './shapes'
 
 /** A low bed of leaves that a stem grows out of; fans ±45° from straight up. */
 export function bed(rng: Rng, size: number): Drawn {
@@ -10,16 +10,6 @@ export function bed(rng: Rng, size: number): Drawn {
   const tones: Fixed[] = ['leaf', 'sage', 'olive', 'euc']
   for (let i = 0; i < n; i++) {
     s += at([rng.range(-3, 3), rng.range(-2, 2)], -90 + rng.range(-45, 45), leaf(rng, rng.range(11, 19) * size, rng.pick(tones), 0.3))
-  }
-  return { svg: s }
-}
-
-/** Three small soft blobs of paint, in the palette colour. */
-export function fleck(rng: Rng): Drawn {
-  let s = ''
-  for (let i = 0; i < 3; i++) {
-    const a = rng.range(0, Math.PI * 2), r = rng.range(0, 4)
-    s += P(blob(rng, rng.range(1.2, 3.5), rng.range(0.8, 2.4), 0.3, 6), i % 2 ? 'v' : 'l', 0.7, `translate(${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)}) rotate(${f(rng.range(0, 180))})`)
   }
   return { svg: s }
 }

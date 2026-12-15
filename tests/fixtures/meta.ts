@@ -44,7 +44,6 @@ for (let n = 1; n <= 2; n++) {
 }
 for (let n = 1; n <= 2; n++) {
   add('bed', 'bed', 'one', n, [-15, -21, 24, 25]) // like the real beds: a low mat growing out from its point
-  add('fleck', 'fleck', 'one', n, [-3, -3, 6, 6])
   add('leaf', 'leaf', 'one', n, [-8, -34, 16, 34])
 }
 

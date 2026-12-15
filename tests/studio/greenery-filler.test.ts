@@ -83,6 +83,6 @@ test('registry roles, views and lengths', () => {
   expect(DRAWERS["queen anne's lace"]).toMatchObject({ role: 'filler', head: true })
   expect(DRAWERS["baby's breath"]).toMatchObject({ role: 'filler', head: true })
   expect(DRAWERS.rose.role).toBe('bloom')
-  expect([DRAWERS.bed.role, DRAWERS.fleck.role, DRAWERS.leaf.role]).toEqual(['bed', 'fleck', 'leaf'])
-  expect(Object.keys(DRAWERS).length).toBe(9 + 6 + 4 + 3)
+  expect([DRAWERS.bed.role, DRAWERS.leaf.role]).toEqual(['bed', 'leaf'])
+  expect(Object.keys(DRAWERS).length).toBe(9 + 6 + 4 + 2) // blooms, greenery, filler, and bed + leaf
 })

@@ -2,11 +2,11 @@ export type BloomKind = 'tulip' | 'rose' | 'peony' | 'cosmos' | 'anemone' | 'dai
 export type GreenKind = 'fern' | 'eucalyptus' | 'olive' | 'sprig' | 'grass' | 'tendril'
 export type FillerKind = "baby's breath" | "queen anne's lace" | 'larkspur' | 'buds'
 export type Kind = BloomKind | GreenKind | FillerKind
-export type Role = 'bloom' | 'greenery' | 'filler' | 'bed' | 'fleck' | 'leaf'
+export type Role = 'bloom' | 'greenery' | 'filler' | 'bed' | 'leaf'
 export type View = 'side' | 'three' | 'top' | 'one'
 export type ArtMeta = {
   id: string                       // symbol id, e.g. 'bq-rose-three-2'
-  kind: Kind | 'bed' | 'fleck' | 'leaf'
+  kind: Kind | 'bed' | 'leaf'
   role: Role
   view: View
   box: [number, number, number, number]   // x, y, w, h in symbol units; attach point is always (0,0)
@@ -48,6 +48,6 @@ export type Piece = {
   color?: string
   z: number
   delay: number          // seconds
-  group: 'knot' | 'arm' | 'tail' | 'tuck' | 'wisp' | 'bed' | 'fleck' | 'stem-leaf'
+  group: 'knot' | 'arm' | 'tail' | 'tuck' | 'wisp' | 'bed' | 'stem-leaf'
   anchor: { s: number; lateral: number }   // outline distance + offset along the normal, for resize
 }

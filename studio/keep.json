@@ -649,21 +649,6 @@
       "seed": "bed-one-3"
     },
     {
-      "kind": "fleck",
-      "view": "one",
-      "seed": "fleck-one-1"
-    },
-    {
-      "kind": "fleck",
-      "view": "one",
-      "seed": "fleck-one-2"
-    },
-    {
-      "kind": "fleck",
-      "view": "one",
-      "seed": "fleck-one-3"
-    },
-    {
       "kind": "leaf",
       "view": "one",
       "seed": "leaf-one-1"
