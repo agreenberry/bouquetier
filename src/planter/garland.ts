@@ -148,9 +148,10 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
         p.anchor = anchorOf({ x: p.x, y: p.y })
       }
     }
-    if (!moved) return true
-    if (deepest().deep > o.overlap + 1) return false
-    return Math.max(...artCorners(p, m).map(([x, y]) => outline.outside(x, y))) <= 1.25 * o.reach + 1
+    if (moved && deepest().deep > o.overlap + 1) return false
+    if (!(Math.max(...artCorners(p, m).map(([x, y]) => outline.outside(x, y))) <= 1.25 * o.reach + 1)) return false
+    if (moved) p.anchor = anchorOf({ x: p.x, y: p.y })
+    return true
   }
   /**
    * settle(), and when that fails a piece with no stem shrinks (up to twice) before it is dropped.
@@ -346,11 +347,11 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
           const b = weighted(o.mix.blooms)
           add({ ...base, kind: b.kind, color: colorFor(b.kind, b.color), len: rng.range(6, 20 + 26 * o.wildness) * sf, scale: (.72 + .35 * sf) * rng.range(.9, 1.1), z: 1.6 + rng.r() * 1.4 })
         }
-      } else if (o.mix.fillers.length) {
+      } else if (o.mix.fillers.length && rng.chance(.85)) {
         const f = rng.pick(o.mix.fillers)
         add({ ...base, kind: f.kind, color: colorFor(f.kind, f.color), len: rng.range(45, 75) * (.6 + .5 * sf), z: .8 + rng.r() * 1.8 })
       }
-      const greens = (keepGreen() ? 1 : 0) + (rng.chance(.35 * gm) ? 1 : 0)
+      const greens = (keepGreen() ? 1 : 0) + (rng.chance(.15 * gm) ? 1 : 0)
       for (let g = 0; g < greens && o.mix.greens.length; g++) {
         const kind = rng.pick(o.mix.greens)
         add({ ...base, kind, spot: { s: sOf(s) + rng.range(-6, 6), lateral: lateral + rng.range(-6, 6) }, len: rng.range(36, 64) * (.6 + .5 * sf), z: rng.chance(.25) ? 2.4 + rng.r() : rng.r() * 1.8, delay: d + rng.range(-.1, .2) })
@@ -384,8 +385,12 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
   for (const p of pieces) if (p.role === 'bloom') heads.push([p.x + Math.cos(p.dir * D) * p.len, p.y + Math.sin(p.dir * D) * p.len])
   const clear = (x: number, y: number, r: number) => heads.every(([hx, hy]) => Math.hypot(hx - x, hy - y) > r)
   /** Returns the head's drawn width (its box's shorter side × scale), 0 if nothing was placed. */
+  // so many stemless blooms per length of arm (plus a few at the knot): more as density rises, and more as greenery
+  // falls, since they fill the places greens would
+  const armsLength = spec.arms.reduce((t, a) => t + Math.max(0, a.length), 0)
+  let tucksLeft = Math.round((armsLength / 45) * (.6 + .8 * o.density) * (2 - Math.min(1, o.greenery * 2)) * Math.max(1, spec.knot)) + 3
   const tuck = (sp: Spot, gn: number, normals: number[], sz: number, delay: number): number => {
-    if (!tuckMix.length) return 0
+    if (!tuckMix.length || tucksLeft <= 0) return 0
     const b = weighted(tuckMix), color = colorFor(b.kind, b.color), z = 3.2 + rng.r() * .5
     const dir = clampOut(habit(rng, 'bloom', b.kind, gn, normals), normals, 0)
     const art = variant(b.kind, rng.chance(.65) ? 'top' : 'three')
@@ -407,6 +412,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     if (color !== undefined) p.color = color
     if (!fit(p, art)) return 0
     pieces.push(p)
+    tucksLeft--
     heads.push([p.x, p.y])
     return Math.min(art.box[2], art.box[3]) * p.scale
   }
@@ -427,17 +433,17 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     }
     reached = b
   }
-  for (let k = 0; k < 2 + Math.round(2 * o.density); k++) {
+  for (let k = 0; k < 3 + Math.round(2 * o.density); k++) {
     const [cx, cy] = inward(rng.range(-o.overlap * .4, 18)), a = rng.range(0, Math.PI * 2), r = rng.range(14, 34)
     const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r
     if (clear(x, y, 18)) tuck({ x, y }, diag, spec.normals, rng.range(.62, .82), spec.t0 + rng.range(.6, 1))
   }
   for (const arm of spec.arms) {
     if (!(arm.length > 0)) continue
-    for (let s = 24; s < arm.length * .92; s += rng.range(16, 24)) {
+    for (let s = 20; s < arm.length * .92; s += rng.range(14, 20)) {
       const lateral = rng.range(-o.overlap * .5, 14 * (1 - s / arm.length) + 6)
       const sp = { s: spec.corner + arm.dir * s, lateral }, a = anchorOf(sp), [x, y] = pointOf(a), n = outline.at(a.s).normal
-      if (clear(x, y, 30 - 10 * o.density) && rng.chance(.55 + .35 * o.density))
+      if (clear(x, y, 22 - 8 * o.density) && rng.chance(.7 + .25 * o.density))
         tuck(sp, n, [n], rng.range(.45, .7) * (1 - .35 * s / arm.length), spec.t0 + (s / arm.length) * 1.5 + rng.range(.7, 1))
     }
   }
@@ -460,9 +466,31 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     add({ kind, color: roleOf(kind) === 'greenery' ? undefined : colorFor(kind), spot: h.anchor, len: rng.range(80, 140) * (.5 + o.wildness), scale: .8, z: 1.4 + rng.r(), delay: h.delay + .5, group: 'wisp', gn: hi.gn, normals: h.normals, u: hi.u })
   }
 
+  // a stemless bloom must overlap the arrangement (a bed, greenery, a stemmed bloom or filler), never lie alone as if
+  // fallen off its stem; touching only other stemless blooms doesn't count. Box shapes stand in for the art: the
+  // tuck's inscribed circle (a little inside it), against the other piece's rounded box rim and centre.
+  const metaOf = new Map(meta.map((m) => [m.id, m]))
+  const held = pieces.filter((q) => q.group !== 'tuck' && q.role !== 'fleck').map((q) => {
+    const m = metaOf.get(q.art)!, d = artDisc(q, m), pts: [number, number][] = [[d.x, d.y], ...artRim(q, m)]
+    // a planter stem holds a bloom too, where it shows (outside the box)
+    if (stemmed(q, m)) for (let k = 0; k <= 6; k++) {
+      const a = stemAt(q, k / 6)
+      if (outline.signed(a.x, a.y) >= 0) pts.push([a.x, a.y])
+    }
+    let r = d.r
+    for (const [x, y] of pts) r = Math.max(r, Math.hypot(x - d.x, y - d.y))
+    return { d: { x: d.x, y: d.y, r }, pts }
+  })
+  const lone = new Set(pieces.filter((t) => {
+    if (t.group !== 'tuck') return false
+    const m = metaOf.get(t.art)!, c = artDisc(t, m), rt = (Math.min(m.box[2], m.box[3]) / 2) * t.scale * .85
+    return !held.some(({ d, pts }) => Math.hypot(d.x - c.x, d.y - c.y) < rt + d.r && pts.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < rt))
+  }))
+  if (lone.size) pieces.splice(0, pieces.length, ...pieces.filter((p) => !lone.has(p)))
+
   // baby's breath stands no taller than the tallest plant beside it (a tall cloud on its own pulls the eye):
   // first a shorter stem, then a smaller cloud
-  const byId = new Map(meta.map((m) => [m.id, m]))
+  const byId = metaOf
   const far = (p: Piece, m: ArtMeta) => Math.max(...artCorners(p, m).map(([x, y]) => outline.outside(x, y)))
   const deep = (p: Piece, m: ArtMeta) => Math.max(...artRim(p, m).map(([x, y]) => outline.depth(x, y)))
   const near = 80 * o.size

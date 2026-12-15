@@ -10,7 +10,7 @@ import { library } from '../../src/art/library'
 import { stemCurve } from '../../src/planter/stem'
 import { plant } from '../../src/planter/plant'
 import { layoutSpecs } from '../../src/planter/layouts'
-import { artRim } from '../../src/planter/art'
+import { artDisc, artRim } from '../../src/planter/art'
 import type { ArtMeta, Piece } from '../../src/types'
 
 const D = Math.PI / 180
@@ -127,24 +127,7 @@ test('greenery 0 with only greenery listed still fills the gaps with the bed', (
   const p = plantOne('a', { greenery: 0, flowers: ['fern'] })
   expect(p.filter(q => q.role === 'bed').length).toBeGreaterThan(3)
 })
-/** Share of arm stem bases outside every bed and tuck, each taken as its box's inscribed circle where it is drawn. */
-function bareShare(pieces: Piece[], meta: ArtMeta[]) {
-  const byId = new Map(meta.map(m => [m.id, m]))
-  const discs = pieces.filter(p => p.role === 'bed' || p.group === 'tuck').map(p => {
-    const [bx, by, bw, bh] = byId.get(p.art)!.box, r = p.rot * D, c = Math.cos(r), s = Math.sin(r)
-    // a tuck is drawn centred on its point; a bed hangs its box off its point, turned by rot
-    const [u, v] = p.group === 'tuck' ? [0, 0] : [(bx + bw / 2) * p.scale, (by + bh / 2) * p.scale]
-    return [p.x + u * c - v * s, p.y + u * s + v * c, Math.min(bw, bh) / 2 * p.scale]
-  })
-  const bases = pieces.filter(p => p.group === 'arm' && p.len > 0)
-  return bases.filter(p => !discs.some(([x, y, r]) => Math.hypot(p.x - x, p.y - y) <= r)).length / bases.length
-}
-test('greenery 0 leaves no more bare arm stem bases than the default (real library)', () => {
-  for (const seed of ['a', 'b', 'c']) {
-    const share = (greenery: number) => bareShare(garland(rngFrom(seed), spec, outline, resolveOptions({ seed, greenery }, library.meta), library.meta), library.meta)
-    expect(share(0)).toBeLessThanOrEqual(share(.5) + .03)
-  }
-})
+// (Stem bases no longer need covering: render.ts draws stems only outside the box, so no stem's end shows.)
 test('greenery 0: the band of tucks tapers toward each arm end and stops near it (real library)', () => {
   const L = outline.length
   for (const seed of 'abcdefghij') {
@@ -246,4 +229,21 @@ test("baby's breath stands no taller than the plants beside it (real library)", 
   }
   // the few left over sit where overlap won't let the stem shorten further
   expect(over / n).toBeLessThan(.08)
+})
+
+test('no stemless bloom lies alone: each overlaps a bed, greenery or a stemmed piece (real library)', () => {
+  const byId = new Map(library.meta.map(m => [m.id, m]))
+  for (const seed of ['a', 'b', 'c', 'd', 'e']) for (const layout of ['frame', 'corners', 'crescent'] as const) {
+    const g = plant({ seed, layout }, SIZE, library.meta)
+    const others = g.pieces.filter(p => p.group !== 'tuck' && p.role !== 'fleck')
+    for (const t of g.pieces.filter(p => p.group === 'tuck')) {
+      const m = byId.get(t.art)!, c = artDisc(t, m), rt = Math.min(m.box[2], m.box[3]) / 2 * t.scale
+      const touches = others.some(q => {
+        const qm = byId.get(q.art)!, pts = [...artRim(q, qm), [artDisc(q, qm).x, artDisc(q, qm).y]]
+        if (q.len > 0 && q.group !== 'tuck') for (let k = 0; k <= 6; k++) { const a = stemAt(q, k / 6); pts.push([a.x, a.y]) }
+        return pts.some(([x, y]) => Math.hypot(x - c.x, y - c.y) < rt)
+      })
+      expect(touches, `${seed} ${layout} ${t.art} at ${t.x.toFixed(0)},${t.y.toFixed(0)}`).toBe(true)
+    }
+  }
 })
