@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Bouquetier library</title>
+    <style id="bq-tone"></style>
+    <style>
+      body { font: 13px system-ui, sans-serif; margin: 0; background: #fff; color: #3a2430; }
+      header { position: sticky; top: 0; z-index: 2; background: #fffffff0; padding: 10px 16px; border-bottom: 1px solid #eee; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+      header small { color: #8a7a82; }
+      h2 { margin: 18px 16px 4px; font-size: 14px; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 16px; }
+      .card { width: 150px; border: 1px solid #eee; border-radius: 6px; padding: 4px; }
+      .card svg { width: 100%; height: 150px; display: block; }
+      .card small { display: block; font-size: 11px; color: #8a7a82; }
+      body:not(.guides) .guide { display: none; }
+      body.scaled .card svg { height: auto; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <label>colour <input id="colour" type="color" value="#d9718a" /></label>
+      <label><input id="guides" type="checkbox" checked /> box + attach point</label>
+      <label><input id="scaled" type="checkbox" /> true relative size</label>
+      <small>Every baked symbol in src/art/library.ts, as the planter uses it.</small>
+    </header>
+    <svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+    <main id="grid"></main>
+    <script type="module" src="./library.ts"></script>
+  </body>
+</html>
