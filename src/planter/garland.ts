@@ -190,8 +190,8 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
         const t = rng.range(.35, .6), q = stemAt(p, t)
         // a leaf grows out of the box like greenery: the outward side of the stem (either, if both are), clamped
         const coin = rng.chance(.5) ? 1 : -1, sp = rng.range(35, 60)
-        const a = q.angle + coin * sp, b = q.angle - coin * sp, ok = (d: number) => outBy(d, normals) >= MIN_OUT.greenery
-        const ld = clampOut(ok(a) || !ok(b) && outBy(a, normals) >= outBy(b, normals) ? a : b, normals, MIN_OUT.greenery)
+        const a = q.angle + coin * sp, b = q.angle - coin * sp, ok = (d: number) => outBy(d, normals) >= MIN_OUT.leaf
+        const ld = clampOut(ok(a) || !ok(b) && outBy(a, normals) >= outBy(b, normals) ? a : b, normals, MIN_OUT.leaf)
         const lm = extra('leaf'), ll = rng.range(14, 24)
         if (lm) pieces.push({
           art: lm.id, role: 'leaf', kind: 'leaf', x: q.x, y: q.y, dir: ld, normals: normals.slice(), len: 0, rot: ld + 90,

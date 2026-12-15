@@ -9,24 +9,46 @@ export const turnTo = (from: number, to: number): number => {
   return t === -180 ? 180 : t
 }
 
-export const MIN_OUT: Record<'greenery' | 'filler' | 'bloom', number> = { greenery: 15, filler: 10, bloom: 0 }
+/**
+ * How many degrees past the edge line each kind of piece must leave: a plant points within 90 - MIN_OUT degrees of
+ * its edge's outward normal, so it grows out from the frame rather than along it. A leaf, set off its own stem, may lean further.
+ */
+export const MIN_OUT: Record<'greenery' | 'filler' | 'bloom' | 'leaf', number> = { greenery: 30, filler: 30, bloom: 30, leaf: 15 }
 export const DRAPERS: ReadonlySet<string> = new Set(['tendril', 'buds', 'eucalyptus', 'olive', 'sweet pea', "baby's breath"])
 
 const PULL: Record<string, [number, number]> = { bloom: [.28, .7], filler: [.35, .7], greenery: [.55, .85] }
 
-/** Growth direction by habit: plants grow up (-90), leaning toward the edge normal; some drapers hang. */
+/**
+ * Growth direction by habit: plants grow up (-90), leaning toward the edge normal, and always out from the frame
+ * (within the role's cone, see MIN_OUT). Only under an edge that faces down do some drapers hang; elsewhere nothing
+ * points further below horizontal than its edge faces.
+ */
 export function habit(rng: Rng, role: Role, kind: string, normal: number, normals: number[]): number {
-  void normals
   const sd = -90
-  const s = Math.sin(normal * D)
-  if (DRAPERS.has(kind) && s > -.7 && rng.chance(s > .7 ? .6 : .25)) {
-    // cos(90°) is ~6e-17, not 0: compare with a tolerance so a bottom edge's drapers tilt either way
+  // what may hang or droop is judged by the box's own edges: a knot's piece leans its growth normal off the corner's
+  // diagonal, so `normal` can face down where the corner doesn't. `nd` is the edge facing furthest down.
+  const nd = normals.reduce((m, n) => (Math.sin(n * D) > Math.sin(m * D) ? n : m), normals[0] ?? normal)
+  const low = Math.max(0, Math.sin(nd * D))
+  if (DRAPERS.has(kind) && low > .7 && rng.chance(.6)) {
+    // tilt toward the side this piece faces, away from the box. cos(90°) is ~6e-17, not 0: compare with a
+    // tolerance so a bottom edge's drapers tilt either way
     const c = Math.cos(normal * D)
-    return 90 + (Math.abs(c) < 1e-9 ? (rng.chance(.5) ? 1 : -1) : c) * rng.range(10, 45)
+    return 90 - (Math.abs(c) < 1e-9 ? (rng.chance(.5) ? 1 : -1) : c) * rng.range(10, 45)
   }
   const [a, b] = PULL[role] ?? PULL.greenery
   const pull = rng.range(a, b)
-  return sd + turnTo(sd, normal + rng.range(-25, 25)) * pull
+  let dir = sd + turnTo(sd, normal + rng.range(-25, 25)) * pull
+  // out from the frame: a lean past the cone (sideways along a bottom edge, say) is redrawn inside it, on the same side
+  const cone = 90 - (MIN_OUT[role as keyof typeof MIN_OUT] ?? MIN_OUT.greenery)
+  const off = turnTo(normal, dir)
+  if (Math.abs(off) > cone) dir = normal + Math.sign(off) * rng.range(.6, 1) * cone
+  // no drooping: reflect up across the lowest allowed line, on the side `nd` faces. On an edge that line lies between
+  // this direction and the normal, so the reflection never leaves the cone.
+  if (low <= .7 && Math.sin(dir * D) > low) {
+    const line = Math.asin(low) / D
+    dir = 2 * (Math.cos(nd * D) >= 0 ? line : 180 - line) - dir
+  }
+  return dir
 }
 
 /** How many degrees past the edge line a direction leaves the box (best over the allowed normals). */

@@ -3,6 +3,8 @@ import { layoutSpecs } from '../../src/planter/layouts'
 import { resolveOptions } from '../../src/planter/options'
 import { outlineFor } from '../../src/planter/outline'
 import { META } from '../fixtures/meta'
+import { MIN_OUT, outBy } from '../../src/planter/directions'
+import type { BloomOptions } from '../../src/types'
 
 const SIZE = { width: 800, height: 500 }
 
@@ -81,5 +83,26 @@ test('fewer greens at greenery 0 than at 1, in every layout', () => {
   for (const layout of ['frame', 'corners', 'edge', 'crescent'] as const) {
     const greens = (greenery: number) => plant({ seed: 'g', layout, greenery }, SIZE, META).pieces.filter(p => p.role === 'greenery').length
     expect(greens(0)).toBeLessThan(greens(1))
+  }
+})
+
+// Whole gardens keep the rules in tests/planter/directions.test.ts: every plant points out from the frame
+// (within 90 - MIN_OUT of an edge normal), and nothing droops unless its edge faces down.
+test('in every layout and shape, plants point out from the frame and hang only under it', () => {
+  const D = Math.PI / 180
+  const looks: BloomOptions[] = [
+    { layout: 'frame' }, { layout: 'frame', shape: 'oval' }, { layout: 'frame', shape: 'arch' }, { layout: 'crescent' },
+    { layout: 'corners', corners: ['tl', 'tr', 'bl', 'br'] },
+    ...(['top', 'bottom', 'left', 'right'] as const).map(edge => ({ layout: 'edge' as const, edge })),
+  ]
+  for (const look of looks) for (let i = 0; i < 25; i++) for (const wildness of [.4, 1]) {
+    const g = plant({ seed: `out${i}`, wildness, ...look }, SIZE, META)
+    for (const p of g.pieces) {
+      if ((p.role !== 'bloom' && p.role !== 'filler' && p.role !== 'greenery') || p.group === 'tuck') continue
+      const where = `${JSON.stringify(look)} seed out${i}: ${p.kind} (${p.group}) points ${p.dir.toFixed(1)} from normals ${p.normals.map(n => n.toFixed(0))}`
+      expect(outBy(p.dir, p.normals), where).toBeGreaterThanOrEqual(MIN_OUT[p.role] - 1e-6)
+      const down = Math.max(...p.normals.map(n => Math.sin(n * D)))
+      if (down <= .7) expect(Math.sin(p.dir * D), where).toBeLessThanOrEqual(Math.max(0, down) + 1e-6)
+    }
   }
 })

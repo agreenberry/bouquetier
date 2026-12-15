@@ -38,7 +38,7 @@ for (const seed of ['a', 'b', 'c']) for (const dials of DIALS) {
     })
     test('nothing points into the box', () => {
       for (const p of pieces.filter(p => p.role !== 'bed' && p.role !== 'fleck' && p.group !== 'tuck'))
-        expect(outBy(p.dir, p.normals)).toBeGreaterThanOrEqual(((MIN_OUT as Record<string, number>)[p.role === 'leaf' ? 'greenery' : p.role] ?? 0) - 1e-6)
+        expect(outBy(p.dir, p.normals)).toBeGreaterThanOrEqual(((MIN_OUT as Record<string, number>)[p.role] ?? 0) - 1e-6)
     })
     test('tips stay within reach', () => {
       for (const p of pieces.filter(p => p.len > 0)) {

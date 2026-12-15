@@ -13,7 +13,42 @@ test('turnTo is the signed shortest turn in (-180, 180]', () => {
     expect(t).toBeLessThanOrEqual(180)
   }
 })
-test('MIN_OUT', () => expect(MIN_OUT).toEqual({ greenery: 15, filler: 10, bloom: 0 }))
+test('MIN_OUT', () => expect(MIN_OUT).toEqual({ greenery: 30, filler: 30, bloom: 30, leaf: 15 }))
+
+// The rules for where a plant may point, written out here so the planter can't quietly drift from them:
+// 1. out from the frame: within 90 - MIN_OUT degrees of the edge's outward normal (a cone, not just "not into the box");
+// 2. no drooping: below horizontal no more than the edge itself faces down;
+// 3. only an edge that faces down (sin(normal) > .7, under the box) may have plants hang from it.
+const D = Math.PI / 180
+const KINDS = { bloom: ['rose', 'sweet pea'], filler: ['larkspur', "baby's breath"], greenery: ['fern', 'tendril'] } as const
+const AROUND = Array.from({ length: 24 }, (_, i) => -180 + i * 15) // edge normals all the way round
+const facesDown = (n: number) => Math.sin(n * D) > .7
+test('habit points out from the frame, for every role, kind and edge', () => {
+  for (const role of ['bloom', 'filler', 'greenery'] as const) for (const kind of KINDS[role]) for (const n of AROUND) {
+    const rng = rngFrom(`${kind}${n}`)
+    for (let i = 0; i < 200; i++) {
+      const d = habit(rng, role, kind, n, [n])
+      expect(outBy(d, [n]), `${kind} on normal ${n} points ${d}`).toBeGreaterThanOrEqual(MIN_OUT[role] - 1e-9)
+    }
+  }
+})
+test("habit never droops on an edge that doesn't face down", () => {
+  for (const role of ['bloom', 'filler', 'greenery'] as const) for (const kind of KINDS[role]) for (const n of AROUND.filter(n => !facesDown(n))) {
+    const rng = rngFrom(`${kind}${n}`)
+    for (let i = 0; i < 200; i++) {
+      const d = habit(rng, role, kind, n, [n])
+      expect(Math.sin(d * D), `${kind} on normal ${n} points ${d}`).toBeLessThanOrEqual(Math.max(0, Math.sin(n * D)) + 1e-9)
+    }
+  }
+})
+test('on a slope that faces down, hanging drapers lean away from the box', () => {
+  for (const [n, side] of [[120, 1], [60, -1]] as const) {
+    const rng = rngFrom(`slope${n}`)
+    const hung = Array.from({ length: 400 }, () => habit(rng, 'greenery', 'tendril', n, [n])).filter(d => Math.abs(turnTo(90, d)) <= 45)
+    expect(hung.length).toBeGreaterThan(100)
+    for (const d of hung) expect(Math.sign(turnTo(90, d)), `normal ${n}, hangs at ${d}`).toBe(side)
+  }
+})
 test('clampOut never leaves a direction pointing into the box', () => {
   for (let d = -180; d < 180; d += 3) for (const normals of [[-90], [0], [90], [180], [-90, 0], [0, 90]])
     expect(outBy(clampOut(d, normals, 15), normals)).toBeGreaterThanOrEqual(15 - 1e-9)
