@@ -57,9 +57,9 @@ bloom(el, {
   // palette: ['#c9a0dc', '#f4c2c2', '#fff0b3', '#a0c4dc'],
   greens: 'garden',         // 'garden' | 'sage' | 'forest' | 'olive', or any colour: every leaf and stem shade is mixed from it
   greenery: 0.5,            // 0-1: the ratio of greens to blooms; low fills the gaps with top-down blooms, high with leaves
-  density: 0.5,             // 0-1: how many plants and how tightly packed
+  density: 0.5,             // 0-1: how tightly packed; the garland covers the same stretch at any density
   wildness: 0.4,            // 0-1: how loosely plants follow the outline; at 1, longer wisps reach out (always from inside a bunch)
-  overlap: 20,              // px the flowers may spill inward over the box's edge; the content inside that stays clear
+  overlap: 20,              // px the flowers may spill inward over the box's edge; less overlap sets them further back, never crops them
   reach: 110,               // px: the farthest any plant, its head included, may grow out from the box; along an edge up to 1.25x (wildness decides how uneven things are within it)
   size: 1,                  // overall plant scale; a big size needs a bigger reach
   seed: 'meadow-417',       // omit for a new garden each load

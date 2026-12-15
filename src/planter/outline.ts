@@ -6,6 +6,10 @@ export type Outline = {
   at(s: number): OutlinePoint
   corners: { s: number; x: number; y: number; normals: number[]; name?: Corner }[]
   outside(x: number, y: number): number
+  /** How far inside the outline a point lies (0 on or outside it). */
+  depth(x: number, y: number): number
+  /** Distance to the outline, positive outside and negative inside. */
+  signed(x: number, y: number): number
   project(x: number, y: number): { s: number; x: number; y: number }
   d: string
   insetD(px: number): string
@@ -20,6 +24,49 @@ export const f = (n: number) => String(+n.toFixed(2))
 // outward normals live in [-90, 270) so that left = 180 and up = -90
 const normN = (a: number) => ((((a + 90) % 360) + 360) % 360) - 90
 const normA = (a: number) => { const m = ((((a + 180) % 360) + 360) % 360) - 180; return m === -180 ? 180 : m }
+
+/** True when every sample strictly between i and j lies within 0.15px of the chord from i to j. */
+function flat(pts: Pt[], i: number, j: number, n: number): boolean {
+  const a = pts[i], b = pts[j % n], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1
+  for (let k = i + 1; k < j; k++) if (Math.abs((pts[k][0] - a[0]) * ey - (pts[k][1] - a[1]) * ex) / l > 0.15) return false
+  return true
+}
+
+/**
+ * Nearest-point search over a closed polygon (`s[i]`: outline distance at point i, `s[m]` the total), with
+ * segments in chunks: the nearest chunks are searched first, and chunks that can't beat the best are skipped.
+ */
+function searcher(P: Pt[], S: number[]) {
+  const m = P.length, CH = 16
+  const chunks: { i0: number; i1: number; x0: number; y0: number; x1: number; y1: number }[] = []
+  for (let i0 = 0; i0 < m; i0 += CH) {
+    const i1 = Math.min(m, i0 + CH)
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    for (let i = i0; i <= i1; i++) { const p = P[i % m]; x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]) }
+    chunks.push({ i0, i1, x0, y0, x1, y1 })
+  }
+  const gap = new Float64Array(chunks.length), order = chunks.map((_, k) => k)
+  return (x: number, y: number) => {
+    let best = Infinity, bi = 0, bs = 0, bx = 0, by = 0
+    for (let k = 0; k < chunks.length; k++) {
+      const c = chunks[k], dx = Math.max(c.x0 - x, 0, x - c.x1), dy = Math.max(c.y0 - y, 0, y - c.y1)
+      gap[k] = dx * dx + dy * dy
+    }
+    order.sort((a, b) => gap[a] - gap[b])
+    for (const k of order) {
+      if (gap[k] >= best * best) break
+      const c = chunks[k]
+      for (let i = c.i0; i < c.i1; i++) {
+        const a = P[i], b = P[(i + 1) % m]
+        const ex = b[0] - a[0], ey = b[1] - a[1], l2 = ex * ex + ey * ey
+        const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l2)) : 0
+        const px = a[0] + ex * t, py = a[1] + ey * t, dist = Math.hypot(x - px, y - py)
+        if (dist < best) { best = dist; bi = i; bs = S[i] + t * (S[i + 1] - S[i]); bx = px; by = py }
+      }
+    }
+    return { dist: best, s: bs, x: bx, y: by, a: P[bi], b: P[(bi + 1) % m] }
+  }
+}
 
 // pts: closed polygon, clockwise on screen (y down), no repeated end point
 export function build(pts: Pt[], specs: CornerSpec[], d: string, insetD: (px: number) => string): Outline {
@@ -43,25 +90,21 @@ export function build(pts: Pt[], specs: CornerSpec[], d: string, insetD: (px: nu
     const len = cum[lo + 1] - cum[lo]
     return segAt(lo, len > 0 ? (w - cum[lo]) / len : 0)
   }
-  const nearest = (x: number, y: number) => {
-    let best = Infinity, bs = 0, bx = 0, by = 0
-    for (let i = 0; i < n; i++) {
-      const a = pts[i], b = pts[(i + 1) % n]
-      const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy
-      const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)) : 0
-      const px = a[0] + dx * t, py = a[1] + dy * t
-      const dist = Math.hypot(x - px, y - py)
-      if (dist < best) { best = dist; bs = cum[i] + t * Math.sqrt(l2); bx = px; by = py }
-    }
-    return { dist: best, s: bs, x: bx, y: by }
+  const exact = searcher(pts, cum)
+  // distances only need to be good to a fraction of a pixel: straight runs (up to 64 samples) become one segment
+  const keep = [0]
+  for (let i = 0; i < n;) {
+    let j = i + 1
+    while (j + 1 <= n && j + 1 - i <= 64 && flat(pts, i, j + 1, n)) j++
+    if (j < n) keep.push(j)
+    i = j
   }
-  const inside = (x: number, y: number) => {
-    let c = false
-    for (let i = 0; i < n; i++) {
-      const a = pts[i], b = pts[(i + 1) % n]
-      if ((a[1] > y) !== (b[1] > y) && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c
-    }
-    return c
+  const coarse = searcher(keep.map((i) => pts[i]), [...keep.map((i) => cum[i]), length])
+  /** Signed distance to the outline: positive outside, negative inside (sided by the nearest segment's normal). */
+  const signed = (x: number, y: number) => {
+    const { dist, a, b, x: px, y: py } = coarse(x, y)
+    // outward normal of a clockwise (y down) segment: its direction turned -90°
+    return (x - px) * (b[1] - a[1]) - (y - py) * (b[0] - a[0]) > 0 ? dist : -dist
   }
   const corners = specs.map(c => {
     let normals = c.normals
@@ -73,8 +116,10 @@ export function build(pts: Pt[], specs: CornerSpec[], d: string, insetD: (px: nu
   })
   return {
     length, at, corners, d, insetD,
-    outside: (x, y) => (inside(x, y) ? 0 : nearest(x, y).dist),
-    project: (x, y) => { const { s, x: px, y: py } = nearest(x, y); return { s, x: px, y: py } },
+    outside: (x, y) => Math.max(0, signed(x, y)),
+    depth: (x, y) => Math.max(0, -signed(x, y)),
+    signed,
+    project: (x, y) => { const { s, x: px, y: py } = exact(x, y); return { s, x: px, y: py } },
   }
 }
 

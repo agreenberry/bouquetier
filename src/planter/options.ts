@@ -91,7 +91,8 @@ export function resolveOptions(o: BloomOptions | undefined, meta: ArtMeta[], war
   let mix: Resolved['mix']
   if (!blooms.length && !greens.length && !fillers.length) {
     mix = {
-      blooms: bloomsAvail.map((kind) => ({ kind, weight: SPIKES.has(kind) ? 0.5 : 1 })),
+      // spikes and tulips read best as accents, so they come up half as often
+      blooms: bloomsAvail.map((kind) => ({ kind, weight: SPIKES.has(kind) || kind === 'tulip' ? 0.5 : 1 })),
       greens: greensAvail,
       fillers: fillersAvail.map((kind) => ({ kind })),
     }

@@ -16,6 +16,9 @@ export const turnTo = (from: number, to: number): number => {
 export const MIN_OUT: Record<'greenery' | 'filler' | 'bloom' | 'leaf', number> = { greenery: 30, filler: 30, bloom: 30, leaf: 15 }
 export const DRAPERS: ReadonlySet<string> = new Set(['tendril', 'buds', 'eucalyptus', 'olive', 'sweet pea', "baby's breath"])
 
+/** Kinds that grow straight out from the box (perpendicular to it, a corner's diagonal), give or take a few degrees. */
+export const STRAIGHT: ReadonlySet<string> = new Set(["baby's breath"])
+
 const PULL: Record<string, [number, number]> = { bloom: [.28, .7], filler: [.35, .7], greenery: [.55, .85] }
 
 /**
@@ -29,15 +32,20 @@ export function habit(rng: Rng, role: Role, kind: string, normal: number, normal
   // diagonal, so `normal` can face down where the corner doesn't. `nd` is the edge facing furthest down.
   const nd = normals.reduce((m, n) => (Math.sin(n * D) > Math.sin(m * D) ? n : m), normals[0] ?? normal)
   const low = Math.max(0, Math.sin(nd * D))
-  if (DRAPERS.has(kind) && low > .7 && rng.chance(.6)) {
+  if (DRAPERS.has(kind) && !STRAIGHT.has(kind) && low > .7 && rng.chance(.6)) {
     // tilt toward the side this piece faces, away from the box. cos(90°) is ~6e-17, not 0: compare with a
     // tolerance so a bottom edge's drapers tilt either way
     const c = Math.cos(normal * D)
     return 90 - (Math.abs(c) < 1e-9 ? (rng.chance(.5) ? 1 : -1) : c) * rng.range(10, 45)
   }
-  const [a, b] = PULL[role] ?? PULL.greenery
-  const pull = rng.range(a, b)
-  let dir = sd + turnTo(sd, normal + rng.range(-25, 25)) * pull
+  let dir: number
+  if (STRAIGHT.has(kind)) {
+    const x = normals.reduce((t, n) => t + Math.cos(n * D), 0), y = normals.reduce((t, n) => t + Math.sin(n * D), 0)
+    dir = (normals.length ? Math.atan2(y, x) / D : normal) + rng.range(-10, 10)
+  } else {
+    const [a, b] = PULL[role] ?? PULL.greenery
+    dir = sd + turnTo(sd, normal + rng.range(-25, 25)) * rng.range(a, b)
+  }
   // out from the frame: a lean past the cone (sideways along a bottom edge, say) is redrawn inside it, on the same side
   const cone = 90 - (MIN_OUT[role as keyof typeof MIN_OUT] ?? MIN_OUT.greenery)
   const off = turnTo(normal, dir)

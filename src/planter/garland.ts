@@ -3,7 +3,8 @@ import { rngFrom, type Rng } from '../rng'
 import type { Outline } from './outline'
 import type { Resolved } from './options'
 import { clampOut, curlsRight, habit, MIN_OUT, outBy, turnTo } from './directions'
-import { stemAt } from './stem'
+import { stemAt, stemCurve } from './stem'
+import { artCorners, artDisc, artRim, stemmed } from './art'
 
 /** One garland: a knot at `corner` (outline s) and arms walking the outline from it. */
 export type GarlandSpec = { corner: number /* outline s */; normals: number[]; arms: { dir: 1 | -1; length: number }[]; t0: number; knot: number /* knot size multiplier, 1 = normal */ }
@@ -15,6 +16,8 @@ const SPIKES: ReadonlySet<string> = new Set(['hyacinth', 'snapdragon'])
 const WISPS = ['tendril', 'buds', "queen anne's lace", 'larkspur', 'grass', 'sweet pea', 'snapdragon', 'tendril']
 const TAILS = ['tendril', 'buds', "baby's breath", 'grass']
 const D = Math.PI / 180
+/** The shortest stem a tulip is drawn on (at reach 110, size 1). */
+const TULIP_STEM = 30
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 type Grown = 'bloom' | 'greenery' | 'filler'
@@ -94,6 +97,62 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     const any = (ix.byKind.get(kind) ?? []).filter((m) => !(kind === 'tulip' && m.view === 'top'))
     return any.length ? rng.pick(any) : undefined
   }
+  /**
+   * Overlap is how far art may reach into the box. A piece whose art reaches deeper is pushed back out
+   * (never cropped): a stemmed head along a longer stem, anything else by moving it. Returns false when
+   * the push would carry the art past the reach, and the piece should be dropped.
+   */
+  const settle = (p: Piece, m: ArtMeta): boolean => {
+    /** The rim point deepest in the box, and how deep; skipped (depth 0) when a cheap bound shows it's clear. */
+    const deepest = () => {
+      // no rim point lies deeper than the box's centre does, plus its distance from it
+      const c = artDisc(p, m)
+      let deep = 0, px = 0, py = 0
+      if (c.r - outline.signed(c.x, c.y) > o.overlap) for (const [x, y] of artRim(p, m)) {
+        const d = outline.depth(x, y)
+        if (d > deep) { deep = d; px = x; py = y }
+      }
+      return { deep, px, py }
+    }
+    let moved = false
+    for (let k = 0; k < 4; k++) {
+      const { deep, px, py } = deepest()
+      if (deep <= o.overlap) break
+      moved = true
+      // the way out from the deepest point: the shortest way to the edge
+      const pr = outline.project(px, py), dist = Math.hypot(pr.x - px, pr.y - py) || 1
+      const ox = (pr.x - px) / dist, oy = (pr.y - py) / dist, sh = deep - o.overlap + .5
+      if (stemmed(p, m)) {
+        // the stem starts on the box, so only a longer stem carries the head out, and only while it
+        // still grows out of the frame; else the piece can't fit
+        const [ex, ey] = stemCurve(p).end, tx = ex + ox * sh - p.x, ty = ey + oy * sh - p.y
+        const dir = Math.atan2(ty, tx) / D
+        if (outBy(dir, p.normals) < MIN_OUT[p.role as Grown]) return false
+        const len = Math.hypot(tx, ty)
+        if (p.bend !== undefined && p.len > 0) p.bend *= len / p.len
+        if (m.view !== 'top') p.rot += dir - p.dir
+        p.dir = dir; p.len = len
+      } else {
+        // anything else moves straight out from its anchor, so its anchor still places it
+        const n = outline.at(p.anchor.s).normal * D, along = Math.cos(n) * ox + Math.sin(n) * oy
+        p.anchor = { s: p.anchor.s, lateral: p.anchor.lateral + sh / Math.max(.35, along) }
+        ;[p.x, p.y] = pointOf(p.anchor)
+      }
+    }
+    if (!moved) return true
+    if (deepest().deep > o.overlap + 1) return false
+    return Math.max(...artCorners(p, m).map(([x, y]) => outline.outside(x, y))) <= 1.25 * o.reach + 1
+  }
+  /** settle(), and when that fails a piece with no stem shrinks (up to twice) before it is dropped. */
+  const fit = (p: Piece, m: ArtMeta): boolean => {
+    const start = { x: p.x, y: p.y, anchor: p.anchor }
+    for (let k = 0; k < 3; k++) {
+      if (settle(p, m)) return true
+      if (stemmed(p, m)) return false
+      Object.assign(p, start); p.scale *= .8
+    }
+    return false
+  }
   const extra = (kind: 'leaf' | 'fleck' | 'bed') => {
     const list = ix.byKind.get(kind)
     return list?.length ? rng.pick(list) : undefined
@@ -118,7 +177,8 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     const whole = entries[0].length !== undefined // greenery and whole-piece filler; else a filler head
     const room = 1.25 * o.reach - Math.max(0, lateral)
     let scale = role === 'bloom' ? (dr.scale ?? 1) * o.size : o.size
-    let len = dr.len * (o.reach / 110) * o.size
+    // a tulip only looks right held up on its stem, never as a head sitting on the box
+    let len = Math.max(dr.len, dr.kind === 'tulip' ? TULIP_STEM : 0) * (o.reach / 110) * o.size
     let out = -Infinity
     for (const n of normals) out = Math.max(out, Math.cos((dir - n) * D))
     // a head sits on the tip: the kind's farthest art point (as drawn, ×1.08 for bloom heads) counts too.
@@ -135,6 +195,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     if (out > .15) len = Math.min(len, Math.max(4, (o.reach - head) / out))
     // This is the last time len grows or is capped: after it, the art choice may only shrink len.
     len = Math.max(0, Math.min(len, room - head))
+    if (dr.kind === 'tulip' && len < .6 * TULIP_STEM * o.size) return undefined
 
     let art: ArtMeta | undefined
     let mirror = false
@@ -182,6 +243,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     }
     if (role !== 'greenery' && dr.color !== undefined) p.color = dr.color
     if (bend !== undefined) p.bend = bend
+    if (!fit(p, art)) return undefined
     pieces.push(p)
     info.set(p, { gn: dr.gn, u: dr.u })
 
@@ -193,10 +255,12 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
         const a = q.angle + coin * sp, b = q.angle - coin * sp, ok = (d: number) => outBy(d, normals) >= MIN_OUT.leaf
         const ld = clampOut(ok(a) || !ok(b) && outBy(a, normals) >= outBy(b, normals) ? a : b, normals, MIN_OUT.leaf)
         const lm = extra('leaf'), ll = rng.range(14, 24)
-        if (lm) pieces.push({
+        const leaf: Piece | undefined = lm && {
           art: lm.id, role: 'leaf', kind: 'leaf', x: q.x, y: q.y, dir: ld, normals: normals.slice(), len: 0, rot: ld + 90,
           scale: o.size * ll / Math.max(1, lm.box[3]), mirror: false, z: p.z, delay: p.delay + .4, group: 'stem-leaf', anchor: anchorOf(q),
-        })
+        }
+        // a leaf too deep in the box is left off rather than moved off its stem
+        if (leaf && lm && artRim(leaf, lm).every(([x, y]) => outline.depth(x, y) <= o.overlap)) pieces.push(leaf)
       }
     }
     return p
@@ -209,10 +273,11 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     const m = extra('bed')
     if (!m) return
     const { x, y, anchor } = placed(sp)
-    pieces.push({
+    const p: Piece = {
       art: m.id, role: 'bed', kind: 'bed', x, y, dir, normals: normals.slice(), len: 0, rot: dir + 90, scale: bedScale(m, sz, cover), mirror: false,
       z: 1, delay, group, anchor,
-    })
+    }
+    if (fit(p, m)) pieces.push(p)
   }
 
   const knotMix = (() => {
@@ -325,8 +390,9 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     }
     const p: Piece = { art: art.id, role: 'bloom', kind: b.kind, x, y, dir, normals: normals.slice(), len: 0, rot, scale, mirror: false, z, delay, group: 'tuck', anchor }
     if (color !== undefined) p.color = color
+    if (!fit(p, art)) return 0
     pieces.push(p)
-    heads.push([x, y])
+    heads.push([p.x, p.y])
     return Math.min(art.box[2], art.box[3]) * p.scale
   }
   // filling the gap is the point, so no clear(): heads spaced at .7 of their width, staggered across the bed's

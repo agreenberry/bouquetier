@@ -44,8 +44,11 @@ const mid = (outline: Outline, edge: Resolved['edge']): number => {
   return outline.project(x, y).s
 }
 
+/**
+ * Where the garlands grow. How far each arm reaches is fixed by the layout; density only packs more
+ * into that range (see garland), never widens it.
+ */
 export function layoutSpecs(o: Resolved, outline: Outline): GarlandSpec[] {
-  const dn = o.density
   const arms = (s: number, k: number, boost = 1) =>
     ([1, -1] as const).map((dir) => ({ dir, length: edgeFrom(outline, s, dir) * k * boost }))
 
@@ -53,7 +56,7 @@ export function layoutSpecs(o: Resolved, outline: Outline): GarlandSpec[] {
     return o.corners.map((name, i) => {
       const sp = cornerSpot(outline, name)
       const first = i === 0
-      return { corner: sp.s, normals: sp.normals, arms: arms(sp.s, .25 + .3 * dn, first ? 1.4 : 1), t0: i * .7, knot: first ? 1.3 : .8 }
+      return { corner: sp.s, normals: sp.normals, arms: arms(sp.s, .4, first ? 1.4 : 1), t0: i * .7, knot: first ? 1.3 : .8 }
     })
   }
 
@@ -67,7 +70,7 @@ export function layoutSpecs(o: Resolved, outline: Outline): GarlandSpec[] {
     const one = (side: 'left' | 'right') => {
       const s = mid(outline, side)
       const len = edgeFrom(outline, s, 1) + edgeFrom(outline, s, -1)
-      const length = (len / 2) * (.6 + .4 * dn)
+      const length = (len / 2) * .8
       return { corner: s, normals: [outline.at(s).normal], arms: [{ dir: 1 as const, length }, { dir: -1 as const, length }], t0: 0, knot: 1 }
     }
     // symmetric shapes plant the left side only; plant() mirrors it
@@ -82,6 +85,6 @@ export function layoutSpecs(o: Resolved, outline: Outline): GarlandSpec[] {
   else [...spots].sort((a, b) => b.y - a.y).forEach((sp, i) => { t0[sp.name] = [0, .15, 1.3, 1.45][i] })
   return spots.map((sp) => ({
     corner: sp.s, normals: sp.normals, t0: t0[sp.name], knot: 1,
-    arms: ([1, -1] as const).map((dir) => ({ dir, length: (edgeFrom(outline, sp.s, dir) / 2) * (.55 + .45 * dn) })),
+    arms: ([1, -1] as const).map((dir) => ({ dir, length: (edgeFrom(outline, sp.s, dir) / 2) * .775 })),
   }))
 }

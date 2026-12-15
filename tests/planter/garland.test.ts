@@ -9,6 +9,8 @@ import { META } from '../fixtures/meta'
 import { library } from '../../src/art/library'
 import { stemCurve } from '../../src/planter/stem'
 import { plant } from '../../src/planter/plant'
+import { layoutSpecs } from '../../src/planter/layouts'
+import { artRim } from '../../src/planter/art'
 import type { ArtMeta, Piece } from '../../src/types'
 
 const D = Math.PI / 180
@@ -90,6 +92,12 @@ for (const seed of ['a', 'b', 'c']) for (const dials of DIALS) {
 
 test('deterministic', () => expect(plantOne('a', {})).toEqual(plantOne('a', {})))
 test('denser means more', () => expect(plantOne('a', { density: 1 }).length).toBeGreaterThan(plantOne('a', { density: 0 }).length))
+test('density packs the same range: arms reach as far at any density', () => {
+  for (const layout of ['frame', 'corners', 'crescent', 'edge'] as const) {
+    const arms = (density: number) => layoutSpecs(resolveOptions({ layout, density }, META), outline).map(g => g.arms.map(a => a.length))
+    expect(arms(1), layout).toEqual(arms(0))
+  }
+})
 test('only the listed kinds appear', () => {
   const pieces = plantOne('a', { flowers: ['rose', 'fern'], density: 1, wildness: 1 })
   const kinds = new Set(pieces.map(p => p.kind))
@@ -199,6 +207,24 @@ describe('the drawn art stays within 1.25·reach (real library boxes)', () => {
         if (far > 1.25 * o.reach + 2) over.push(`${p.group} ${p.art} ${far.toFixed(0)}`)
       }
       expect(over).toEqual([])
+    })
+  }
+})
+
+// overlap sets pieces back rather than cropping them: no drawn art (its rounded box) reaches deeper into the box
+describe('art reaches no deeper into the box than overlap (real library boxes)', () => {
+  const byId = new Map(library.meta.map(m => [m.id, m]))
+  for (const overlap of [0, 8, 20, 32]) for (const layout of ['frame', 'corners', 'crescent'] as const) {
+    test(`overlap ${overlap}, ${layout}`, () => {
+      const deep: string[] = []
+      for (const seed of ['a', 'b', 'c']) {
+        const { pieces, outline } = plant({ seed, overlap, layout, density: 1 }, SIZE, library.meta)
+        for (const p of pieces) {
+          const d = Math.max(...artRim(p, byId.get(p.art)!).map(([x, y]) => outline.depth(x, y)))
+          if (d > overlap + 1) deep.push(`${seed} ${p.group} ${p.art} ${d.toFixed(1)}`)
+        }
+      }
+      expect(deep).toEqual([])
     })
   }
 })
