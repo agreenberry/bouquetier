@@ -1,4 +1,4 @@
-import { clampOut, curlsRight, habit, outBy, turnTo, MIN_OUT } from '../../src/planter/directions'
+import { clampOut, curlsRight, habit, outBy, turnTo, MIN_OUT, STRAY } from '../../src/planter/directions'
 import { rngFrom } from '../../src/rng'
 
 test('turnTo is the signed shortest turn in (-180, 180]', () => {
@@ -73,4 +73,18 @@ test('bottom-edge drapers hang tilted, not plumb', () => {
   const hang = dirs.filter(d => Math.abs(turnTo(90, d)) <= 45)
   expect(hang.filter(d => Math.abs(turnTo(90, d)) >= 10 - 1e-9).length / hang.length).toBeGreaterThan(.8)
   expect(hang.some(d => turnTo(90, d) <= -10) && hang.some(d => turnTo(90, d) >= 10)).toBe(true)
+})
+
+test('blooms and fillers grow straight out from their edge, give or take STRAY', () => {
+  for (const role of ['bloom', 'filler'] as const) for (const kind of KINDS[role]) for (const n of AROUND) {
+    const rng = rngFrom(`straight${kind}${n}`)
+    for (let i = 0; i < 100; i++) expect(Math.abs(turnTo(n, habit(rng, role, kind, n, [n]))), `${kind} on ${n}`).toBeLessThanOrEqual(STRAY[role] + 1e-9)
+  }
+})
+test('at a corner, blooms fan only across the corner\'s own quarter', () => {
+  const rng = rngFrom('corner')
+  for (let i = 0; i < 200; i++) {
+    const d = habit(rng, 'bloom', 'rose', rng.range(-180, 90), [-90, 0]) // a top-right corner, any growth normal
+    expect(turnTo(-90, d)).toBeGreaterThanOrEqual(-STRAY.bloom - 1e-9); expect(turnTo(-90, d)).toBeLessThanOrEqual(90 + STRAY.bloom + 1e-9)
+  }
 })

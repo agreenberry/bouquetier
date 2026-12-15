@@ -16,15 +16,25 @@ export const turnTo = (from: number, to: number): number => {
 export const MIN_OUT: Record<'greenery' | 'filler' | 'bloom' | 'leaf', number> = { greenery: 30, filler: 30, bloom: 30, leaf: 15 }
 export const DRAPERS: ReadonlySet<string> = new Set(['tendril', 'buds', 'eucalyptus', 'olive', 'sweet pea', "baby's breath"])
 
-/** Kinds that grow straight out from the box (perpendicular to it, a corner's diagonal), give or take a few degrees. */
-export const STRAIGHT: ReadonlySet<string> = new Set(["baby's breath"])
-
-const PULL: Record<string, [number, number]> = { bloom: [.28, .7], filler: [.35, .7], greenery: [.55, .85] }
+const PULL: Record<string, [number, number]> = { greenery: [.55, .85] }
+/** How far (degrees, either way) a bloom or filler may stray from straight out; its stem's bow adds the softness. */
+export const STRAY: Record<'bloom' | 'filler', number> = { bloom: 12, filler: 10 }
 
 /**
- * Growth direction by habit: plants grow up (-90), leaning toward the edge normal, and always out from the frame
- * (within the role's cone, see MIN_OUT). Only under an edge that faces down do some drapers hang; elsewhere nothing
- * points further below horizontal than its edge faces.
+ * Straight out from the box: the edge's normal. At a corner, the growth normal held within the corner's own
+ * quarter (between its two edge normals), so the knot still fans round the corner but never past it.
+ */
+export function straightOut(normal: number, normals: number[]): number {
+  if (normals.length < 2) return normals[0] ?? normal
+  const [a, b] = normals, half = turnTo(a, b) / 2, mid = a + half
+  const off = turnTo(mid, normal)
+  return mid + Math.max(-Math.abs(half), Math.min(Math.abs(half), off))
+}
+
+/**
+ * Growth direction by habit. Blooms and fillers grow straight out from the box, give or take STRAY. Greenery grows
+ * up (-90), leaning toward the edge normal, and out from the frame (within its cone, see MIN_OUT); only under an
+ * edge that faces down do drapers hang. Nothing points further below horizontal than its edge faces.
  */
 export function habit(rng: Rng, role: Role, kind: string, normal: number, normals: number[]): number {
   const sd = -90
@@ -32,24 +42,25 @@ export function habit(rng: Rng, role: Role, kind: string, normal: number, normal
   // diagonal, so `normal` can face down where the corner doesn't. `nd` is the edge facing furthest down.
   const nd = normals.reduce((m, n) => (Math.sin(n * D) > Math.sin(m * D) ? n : m), normals[0] ?? normal)
   const low = Math.max(0, Math.sin(nd * D))
-  if (DRAPERS.has(kind) && !STRAIGHT.has(kind) && low > .7 && rng.chance(.6)) {
-    // tilt toward the side this piece faces, away from the box. cos(90°) is ~6e-17, not 0: compare with a
-    // tolerance so a bottom edge's drapers tilt either way
-    const c = Math.cos(normal * D)
-    return 90 - (Math.abs(c) < 1e-9 ? (rng.chance(.5) ? 1 : -1) : c) * rng.range(10, 45)
-  }
   let dir: number
-  if (STRAIGHT.has(kind)) {
-    const x = normals.reduce((t, n) => t + Math.cos(n * D), 0), y = normals.reduce((t, n) => t + Math.sin(n * D), 0)
-    dir = (normals.length ? Math.atan2(y, x) / D : normal) + rng.range(-10, 10)
-  } else {
+  if (role === 'bloom' || role === 'filler') dir = straightOut(normal, normals) + rng.range(-STRAY[role], STRAY[role])
+  else {
+    if (DRAPERS.has(kind) && low > .7 && rng.chance(.6)) {
+      // tilt toward the side this piece faces, away from the box. cos(90°) is ~6e-17, not 0: compare with a
+      // tolerance so a bottom edge's drapers tilt either way
+      const c = Math.cos(normal * D)
+      return 90 - (Math.abs(c) < 1e-9 ? (rng.chance(.5) ? 1 : -1) : c) * rng.range(10, 45)
+    }
     const [a, b] = PULL[role] ?? PULL.greenery
     dir = sd + turnTo(sd, normal + rng.range(-25, 25)) * rng.range(a, b)
   }
   // out from the frame: a lean past the cone (sideways along a bottom edge, say) is redrawn inside it, on the same side
-  const cone = 90 - (MIN_OUT[role as keyof typeof MIN_OUT] ?? MIN_OUT.greenery)
-  const off = turnTo(normal, dir)
-  if (Math.abs(off) > cone) dir = normal + Math.sign(off) * rng.range(.6, 1) * cone
+  // (blooms and fillers already point straight out, within their corner's quarter)
+  if (role !== 'bloom' && role !== 'filler') {
+    const cone = 90 - (MIN_OUT[role as keyof typeof MIN_OUT] ?? MIN_OUT.greenery)
+    const off = turnTo(normal, dir)
+    if (Math.abs(off) > cone) dir = normal + Math.sign(off) * rng.range(.6, 1) * cone
+  }
   // no drooping: reflect up across the lowest allowed line, on the side `nd` faces. On an edge that line lies between
   // this direction and the normal, so the reflection never leaves the cone.
   if (low <= .7 && Math.sin(dir * D) > low) {
@@ -82,4 +93,10 @@ export function clampOut(dir: number, normals: number[], min: number): number {
 /** True when a plant curling toward its own +x side curls away from the box. */
 export function curlsRight(dir: number, normals: number[]): boolean {
   return Math.max(...normals.map((n) => Math.cos((dir + 90 - n) * D))) > 0
+}
+
+/** True when a direction points further below horizontal than the box's edges allow (see habit). */
+export function droops(dir: number, normals: number[]): boolean {
+  const low = Math.max(0, ...normals.map((n) => Math.sin(n * D)))
+  return low <= .7 && Math.sin(dir * D) > low + 1e-9
 }

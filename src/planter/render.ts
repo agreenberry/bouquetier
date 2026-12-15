@@ -24,7 +24,9 @@ export function renderGarden(g: Garden, meta: ArtMeta[], r: RenderOpts): { defs:
   const id = r.id.replace(/[^A-Za-z0-9_-]/g, '-')
   const { width, height } = g.size
   const inset = Math.max(0, Math.min(g.options.overlap, 0.45 * Math.min(width, height)))
-  const defs = `<clipPath id="${id}-clip"><path clip-rule="evenodd" d="${HUGE} ${g.outline.insetD(inset)}"/></clipPath>`
+  // stems show only outside the box, so every stem comes out of its edge and no stem's end is ever seen
+  const defs = `<clipPath id="${id}-clip"><path clip-rule="evenodd" d="${HUGE} ${g.outline.insetD(inset)}"/></clipPath>` +
+    `<clipPath id="${id}-out"><path clip-rule="evenodd" d="${HUGE} ${g.outline.d}"/></clipPath>`
 
   const byId = new Map(meta.map((m) => [m.id, m]))
   const sorted = g.pieces.map((p, i) => ({ p, i })).sort((a, b) => a.p.z - b.p.z || a.i - b.i).map((e) => e.p)
@@ -54,5 +56,5 @@ export function renderGarden(g: Garden, meta: ArtMeta[], r: RenderOpts): { defs:
   const gv = g.options.greens
   const gs = gv ? ` style="${Object.entries(gv).map(([k, v]) => `--bq-g-${k}:${esc(v)}`).join(';')}"` : ''
   const cls = r.animate ? ' class="bq-grow"' : ''
-  return { defs, body: `<g clip-path="url(#${id}-clip)"${gs}${cls}>${back}${stems}${beds}${front}</g>` }
+  return { defs, body: `<g clip-path="url(#${id}-clip)"${gs}${cls}>${back}<g clip-path="url(#${id}-out)">${stems}</g>${beds}${front}</g>` }
 }

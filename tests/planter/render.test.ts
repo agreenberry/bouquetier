@@ -122,3 +122,20 @@ describe('greens', () => {
     expect(TONE_CSS).toContain('.bq-ink{fill:var(--bq-ink,#3a2430)}')
   })
 })
+
+describe('layering', () => {
+  const g = plant({ seed: 'layer' }, { width: 800, height: 500 }, library.meta)
+  const body = renderGarden(g, library.meta, { id: 'l', animate: false }).body
+  test('greenery lies behind every flower', () => {
+    const green = new Set(g.pieces.filter((p) => p.role === 'greenery').map((p) => p.art))
+    const bloom = new Set(g.pieces.filter((p) => p.role === 'bloom').map((p) => p.art))
+    const uses = [...body.matchAll(/<use href="#([^"]+)"/g)].map((m) => m[1])
+    const lastGreen = Math.max(...uses.map((u, i) => (green.has(u) ? i : -1)))
+    const firstBloom = uses.findIndex((u) => bloom.has(u))
+    expect(lastGreen).toBeLessThan(firstBloom)
+  })
+  test('stems are drawn only outside the box, so none ends in view', () => {
+    expect(body).toMatch(/<g clip-path="url\(#l-out\)"><path class="bq-line bq-s-stem"/)
+    expect(body.match(/bq-s-stem/g)!.length).toBe((body.match(/<g clip-path="url\(#l-out\)">.*?<\/g>/)![0].match(/bq-s-stem/g) ?? []).length)
+  })
+})

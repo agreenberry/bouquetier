@@ -2,7 +2,7 @@ import type { ArtMeta, BloomKind, Piece, View } from '../types'
 import { rngFrom, type Rng } from '../rng'
 import type { Outline } from './outline'
 import type { Resolved } from './options'
-import { clampOut, curlsRight, habit, MIN_OUT, outBy, turnTo } from './directions'
+import { clampOut, curlsRight, droops, habit, MIN_OUT, outBy, turnTo } from './directions'
 import { stemAt, stemCurve } from './stem'
 import { artCorners, artDisc, artRim, stemmed } from './art'
 
@@ -128,28 +128,38 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
         const [ex, ey] = stemCurve(p).end, tx = ex + ox * sh - p.x, ty = ey + oy * sh - p.y
         const dir = Math.atan2(ty, tx) / D
         if (outBy(dir, p.normals) < MIN_OUT[p.role as Grown]) return false
+        if (droops(dir, p.normals)) return false
         const len = Math.hypot(tx, ty)
         if (p.bend !== undefined && p.len > 0) p.bend *= len / p.len
         if (m.view !== 'top') p.rot += dir - p.dir
         p.dir = dir; p.len = len
+      } else if (p.role === 'greenery' || p.role === 'filler') {
+        // its stem is drawn in the art and its base touches the box, so it stays put and turns further out instead
+        const n = p.normals.reduce((m, q) => (Math.abs(turnTo(p.dir, q)) < Math.abs(turnTo(p.dir, m)) ? q : m))
+        const t = turnTo(p.dir, n)
+        if (Math.abs(t) < 1) return false
+        const step = Math.sign(t) * Math.min(Math.abs(t), 15)
+        p.dir += step; p.rot += step; p.mirror = !curlsRight(p.dir, p.normals)
       } else {
-        // anything else moves straight out from its anchor, so its anchor still places it
-        const n = outline.at(p.anchor.s).normal * D, along = Math.cos(n) * ox + Math.sin(n) * oy
-        p.anchor = { s: p.anchor.s, lateral: p.anchor.lateral + sh / Math.max(.35, along) }
-        ;[p.x, p.y] = pointOf(p.anchor)
+        // a bed or a stemless head has no base to keep: it moves the shortest way out (off a corner, diagonally)
+        p.x += ox * sh; p.y += oy * sh
+        p.anchor = anchorOf({ x: p.x, y: p.y })
       }
     }
     if (!moved) return true
     if (deepest().deep > o.overlap + 1) return false
     return Math.max(...artCorners(p, m).map(([x, y]) => outline.outside(x, y))) <= 1.25 * o.reach + 1
   }
-  /** settle(), and when that fails a piece with no stem shrinks (up to twice) before it is dropped. */
+  /**
+   * settle(), and when that fails a piece with no stem shrinks (up to twice) before it is dropped.
+   */
   const fit = (p: Piece, m: ArtMeta): boolean => {
-    const start = { x: p.x, y: p.y, anchor: p.anchor }
+    const { x, y, anchor, dir, rot, mirror } = p
     for (let k = 0; k < 3; k++) {
       if (settle(p, m)) return true
-      if (stemmed(p, m)) return false
-      Object.assign(p, start); p.scale *= .8
+      // an arm's bed shrunk would leave a gap in its run; one that won't fit sits by a corner the knot's bed covers
+      if (stemmed(p, m) || p.group === 'bed') return false
+      Object.assign(p, { x, y, anchor, dir, rot, mirror }); p.scale *= .8
     }
     return false
   }
@@ -167,14 +177,16 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
     const dir = clampOut(habit(rng, role, dr.kind, dr.gn, normals), normals, MIN_OUT[role])
 
     // every stem starts on the box: its border, or just under it, never out in the open
+    // A planter stem may start inside the box (render.ts draws stems only outside it, so a stem always comes out
+    // of the box's edge). Art with its own stem drawn in sits on the edge, its base touching it.
+    const whole = entries[0].length !== undefined // greenery and whole-piece filler; else a filler head
     const anchor = anchorOf(dr.spot)
-    const lateral = clamp(anchor.lateral, -o.overlap, 3)
+    const lateral = whole ? clamp(anchor.lateral, -Math.min(2, o.overlap), 0) : clamp(anchor.lateral, -o.overlap, 0)
     anchor.lateral = lateral
     const [x, y] = pointOf(anchor)
 
     // reach: no drawn art grows farther than this from the box. A base up to 3px outside eats into
     // the 1.25·reach allowance (`room`, measured from the base), so the farthest point stays within it.
-    const whole = entries[0].length !== undefined // greenery and whole-piece filler; else a filler head
     const room = 1.25 * o.reach - Math.max(0, lateral)
     let scale = role === 'bloom' ? (dr.scale ?? 1) * o.size : o.size
     // a tulip only looks right held up on its stem, never as a head sitting on the box
@@ -239,7 +251,8 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
 
     const p: Piece = {
       art: art.id, role, kind: art.kind, x, y, dir, normals, len, rot, scale, mirror,
-      z: dr.z, delay: dr.delay, group: dr.group, anchor,
+      // greenery always lies behind the flowers (render.ts draws z < 1 at the back), keeping its own order
+      z: role === 'greenery' ? dr.z / 4 : dr.z, delay: dr.delay, group: dr.group, anchor,
     }
     if (role !== 'greenery' && dr.color !== undefined) p.color = dr.color
     if (bend !== undefined) p.bend = bend
@@ -335,7 +348,7 @@ export function garland(rng: Rng, spec: GarlandSpec, outline: Outline, o: Resolv
         const f = rng.pick(o.mix.fillers)
         add({ ...base, kind: f.kind, color: colorFor(f.kind, f.color), len: rng.range(45, 75) * (.6 + .5 * sf), z: .8 + rng.r() * 1.8 })
       }
-      const greens = (keepGreen() ? 1 : 0) + (rng.chance(.45 * gm) ? 1 : 0)
+      const greens = (keepGreen() ? 1 : 0) + (rng.chance(.35 * gm) ? 1 : 0)
       for (let g = 0; g < greens && o.mix.greens.length; g++) {
         const kind = rng.pick(o.mix.greens)
         add({ ...base, kind, spot: { s: sOf(s) + rng.range(-6, 6), lateral: lateral + rng.range(-6, 6) }, len: rng.range(36, 64) * (.6 + .5 * sf), z: rng.chance(.25) ? 2.4 + rng.r() : rng.r() * 1.8, delay: d + rng.range(-.1, .2) })

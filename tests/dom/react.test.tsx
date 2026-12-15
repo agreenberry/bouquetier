@@ -66,7 +66,7 @@ test('removing a prop re-blooms: one frame, same as a fresh bloom', async () => 
   await act(async () => { root.render(<Bloom seed="r" />) })
   await flush()
   expect(host.querySelectorAll('svg.bq-frame')).toHaveLength(1)
-  const norm = (h: string) => h.replace(/bq[a-z0-9]+-clip/g, 'bqN-clip') // frame ids differ (per-module prefix + counter)
+  const norm = (h: string) => h.replace(/bq[a-z0-9]+-(clip|out)/g, 'bqN-$1') // frame ids differ (per-module prefix + counter)
   const got = norm(host.querySelector('svg.bq-frame')!.innerHTML)
   const fresh = document.createElement('div'); document.body.appendChild(fresh)
   bloomMod.bloom(fresh, { seed: 'r' }); await flush()
