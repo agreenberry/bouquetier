@@ -80,28 +80,36 @@ function whorled(rng: Rng, view: View, cam: Cam, whorls: Whorl[], centre: string
 /* ---------- tulip ---------- */
 
 /**
- * A plain goblet: one broad front tepal with a pointed tip, a tepal either side flaring a little at
- * its point, and the back tepals' tips showing between them. Shape first, no extra washes; a thin
- * darker line round the front tepal and the outer edges keeps the cup readable. Drawn only from the
- * side: tipped toward us a tulip still reads as the same cup, so a second view only costs bytes.
+ * A plain goblet: one broad front tepal, a tepal either side, and (as it opens) the back tepals'
+ * tips between them. Three stages: a closed bud, half open, and open with the side tepals flared.
+ * The front tepal sits a little off centre, so the cup reads as turned. Tips are rounded, not
+ * pointed. Shape first, no extra washes; a thin darker line round the edges keeps it readable.
  */
 function tulip(rng: Rng, _view: View): string {
-  const sx = rng.range(0.9, 1.05), o = rng.range(0, 1) // o: how far the side tips have opened
-  const j = (n: number) => f(n + rng.range(-0.6, 0.6))
+  const stage = rng.int(0, 2), sx = rng.range(0.92, 1.05), dx = rng.range(-3, 3)
+  const j = (n: number) => f(n + rng.range(-0.5, 0.5))
   const C = (...n: number[]) => `C${j(n[0] * sx)} ${j(n[1])} ${j(n[2] * sx)} ${j(n[3])} ${f(n[4] * sx)} ${f(n[5])}`
-  const tx = 13.5 + 3.5 * o, ty = -45 + 2 * o // the side tips
-  // back tepals: two tips in the notches between the front tip and the side tips
-  const back = `M${f(-9 * sx)} -28` + C(-9, -36, -8, -40, -6.5, -45) + C(-4.5, -41, -2, -38, 0, -37) +
-    C(2, -38, 4.5, -41, 6.5, -45) + C(8, -40, 9, -36, 9, -28) + 'Z'
-  const side = (s: 1 | -1) => `M0 0` + C(10 * s, 0, 18.5 * s, -8, 18.5 * s, -21) + C(18.5 * s, -32, (tx + 1) * s, -39, tx * s, ty) +
-    C((tx - 3) * s, -40, 7 * s, -33, 5 * s, -21) + C(4 * s, -11, 2 * s, -3, 0, 0) + 'Z'
-  const frontL = `M0 1` + C(-8, 1, -11, -9, -11, -21) + C(-11, -33, -6, -41, 0, -47)
-  const frontR = C(6, -41, 11, -33, 11, -21) + C(11, -9, 8, 1, 0, 1)
-  let s = P(back, 'd', 0.75) + PG(side(-1), 'l') + PG(side(1), 'm') + PG(frontL + frontR + 'Z', 'b')
-  // the outline: the front tepal's edges, and each side tepal's outer edge
-  const outer = (s: 1 | -1) => `M0 0` + C(10 * s, 0, 18.5 * s, -8, 18.5 * s, -21) + C(18.5 * s, -32, (tx + 1) * s, -39, tx * s, ty)
-  s += line(frontL + frontR + outer(-1) + outer(1), 0.7, 'd', 0.55)
-  return G(`rotate(${f(rng.range(-5, 5))}) scale(.8)`, s)
+  // per stage: side bulge, side tip, front height
+  const [bw, tx, ty, fh] = ([[15.5, 9.5, -47, -50], [18, 13.5, -45, -48], [19.5, 19, -41, -45]] as const)[stage]
+  // a side tepal: its outer edge up to a rounded tip, then a top edge sloping in behind the front tepal
+  const outer = (s: number) => `M0 0` + C(10 * s, 0, bw * s, -8, bw * s, -21) + C(bw * s, -31, (tx + 2) * s, ty + 8, (tx + 1.5) * s, ty + 2.5) +
+    C((tx + 1.5) * s, ty - 1.5, (tx - 2) * s, ty - 2, (tx - 4) * s, ty)
+  const side = (s: number) => outer(s) + C((tx - 7) * s, ty + 2.5, 3 * s, ty + 4, 2 * s, ty + 9) + C(1 * s, -20, 1 * s, -8, 0, 0) + 'Z'
+  const fx = (x: number) => x + dx // the front tepal, shifted for the turn
+  const front = `M${f(dx * 0.3)} 1` + C(fx(-8), 1, fx(-11), -9, fx(-11), -21) + C(fx(-11), -33, fx(-5), fh + 0.5, fx(0), fh) +
+    C(fx(5), fh + 0.5, fx(11), -33, fx(11), -21) + C(fx(11), -9, fx(8), 1, dx * 0.3, 1)
+  let s = ''
+  if (stage > 0) {
+    // back tepals: two rounded tips in the notches either side of the front tip
+    const h = stage === 2 ? -44 : -42.5, w = stage === 2 ? 8 : 6.5
+    const o = w + 3.5, i = w - 3
+    s += P(`M${f(-10 * sx)} -26` + C(-10, -36, -o, h + 5, -o, h + 1.5) + C(-o, h - 2.5, -i, h - 2.5, -i, h + 1.5) +
+      C(-i + 1, h + 5, -3, -38.5, 0, -38) + C(3, -38.5, i - 1, h + 5, i, h + 1.5) + C(i, h - 2.5, o, h - 2.5, o, h + 1.5) +
+      C(o, h + 5, 10, -36, 10, -26) + 'Z', 'd', 0.65)
+  }
+  s += PG(side(-1), 'l') + PG(side(1), 'm') + PG(front + 'Z', 'b')
+  s += line(front + outer(-1) + outer(1), 0.6, 'd', 0.5)
+  return G(`rotate(${f(rng.range(-7, 7))}) scale(.78)`, s) // a tulip head is smaller than a rose
 }
 
 /* ---------- rose ---------- */
@@ -163,7 +171,7 @@ function roseSpiralMerged(rng: Rng, n: number): string {
  */
 function peony(rng: Rng, view: View): string {
   const tilt = (view === 'top' ? 90 : view === 'three' ? rng.range(36, 44) : rng.range(10, 18)) * D
-  const R = rng.range(19, 21), sx = rng.range(0.94, 1.06), spin = rng.range(0, 360)
+  const R = rng.range(16.5, 18), sx = rng.range(0.94, 1.06), spin = rng.range(0, 360)
   const ct = Math.cos(tilt), st = Math.sin(tilt)
   // 3D (x right, y up, z toward us) → screen; z' > 0 faces us
   // side and three-quarter balls stand a little taller than wide
@@ -225,7 +233,7 @@ function peony(rng: Rng, view: View): string {
     creases.push(mapD(crescent(rng, rng.range(3, 4.5), rng.range(1.6, 2.2), 0.7, 0.03), placeP(p.x * R, p.y * R, 180 + rng.range(-40, 40))))
   }
   s += P(creases.join(''), 'd', 0.45)
-  if (view === 'top') return G(`translate(0 -24) rotate(${f(rng.range(0, 360))})`, s)
+  if (view === 'top') return G(`translate(0 -22) rotate(${f(rng.range(0, 360))}) scale(.88)`, s)
   // seat the cup's base on the attach point; a calyx shows under it
   return G(`translate(0 ${f(-bottom)}) rotate(${f(rng.range(-6, 6))})`, G(`translate(0 ${f(bottom - 2)})`, sepals(rng, 3, 7, 45, true)) + s)
 }
@@ -268,7 +276,7 @@ function sweetPea(rng: Rng, view: View): string {
 
 function cosmos(rng: Rng, view: View): string {
   // eight broad rays with toothed tips, in a shallow saucer; a dark eye with gold pollen
-  const R = rng.range(30, 36), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06))
+  const R = rng.range(18, 21.5), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06))
   const whorls: Whorl[] = [{
     n: 8, rise: rng.range(8, 16), base: R * 0.12, jit: 7,
     shape: () => petal(rng, R * rng.range(0.86, 1.04), R * 0.27, { wedge: true, tip: 'teeth', wobble: 0.07, asym: rng.range(-0.1, 0.1) }),
@@ -287,7 +295,7 @@ function cosmos(rng: Rng, view: View): string {
 
 function anemone(rng: Rng, view: View): string {
   // two overlapping whorls of broad, rounded petals in a cup; a black button ringed with stamens
-  const R = rng.range(28, 33), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06)), off = rng.range(0, 360)
+  const R = rng.range(25, 29), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06)), off = rng.range(0, 360)
   const broad = (k: number) => () => petal(rng, R * k * rng.range(0.92, 1.04), R * 0.5, { belly: 0.7, wobble: 0.06 })
   const streak = () => petal(rng, R * 0.6, R * 0.1, { wobble: 0.2 })
   const whorls: Whorl[] = [
@@ -306,7 +314,7 @@ function anemone(rng: Rng, view: View): string {
 
 function daisy(rng: Rng, view: View): string {
   // a full ring of slender white rays from the edge of a domed golden disc
-  const R = rng.range(24, 29), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06))
+  const R = rng.range(18, 21), cam = camera(tiltFor(rng, view), rng.range(0.94, 1.06))
   const whorls: Whorl[] = [{
     n: 21, rise: rng.range(2, 8), base: R * 0.24, jit: 3,
     shape: () => petal(rng, R * rng.range(0.74, 0.86), R * 0.085, { belly: 0.9, wobble: 0.06 }),
@@ -374,7 +382,9 @@ function snapdragon(rng: Rng): string {
 /* ---------- registry ---------- */
 
 type Drawer = { views: View[]; draw(rng: Rng, view: View): Drawn }
-const faces = (fn: (rng: Rng, view: View) => string): Drawer => ({ views: ['side', 'three', 'top'], draw: (rng, view) => ({ svg: fn(rng, view) }) })
+/** `k` scales the drawing about its attach point, to fit the kind into the size ladder. */
+const faces = (fn: (rng: Rng, view: View) => string, k = 1): Drawer =>
+  ({ views: ['side', 'three', 'top'], draw: (rng, view) => ({ svg: k === 1 ? fn(rng, view) : G(`scale(${k})`, fn(rng, view)) }) })
 
 export const FLOWER_DRAWERS: Record<BloomKind, Drawer> = {
   tulip: { views: ['side'], draw: (rng, view) => ({ svg: tulip(rng, view) }) },
@@ -383,7 +393,7 @@ export const FLOWER_DRAWERS: Record<BloomKind, Drawer> = {
   cosmos: faces(cosmos),
   anemone: faces(anemone),
   daisy: faces(daisy),
-  'sweet pea': faces(sweetPea),
+  'sweet pea': faces(sweetPea, 0.7), // a small flower, smaller than a cosmos
   hyacinth: { views: ['one'], draw: (rng) => ({ svg: hyacinth(rng) }) },
   snapdragon: { views: ['one'], draw: (rng) => ({ svg: snapdragon(rng) }) },
 }

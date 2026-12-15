@@ -22,3 +22,26 @@ test('attach point (0,0) lies within every stemmed piece box, give or take 3 uni
     .map(m => m.id)
   expect(bad).toEqual([])
 })
+
+// Every bloom is drawn at the size it shows at (the planter scales all kinds alike), so the kinds keep
+// to a ladder: a peony is the biggest head, a rose next, then the open flowers, then tulip and sweet pea.
+// [lo, hi] bound each kind's mean largest side; no single drawing passes `cap`. Spikes are tall by habit.
+const LADDER: Record<string, [number, number]> = {
+  peony: [52, 62], rose: [44, 54], anemone: [40, 50], cosmos: [40, 50], daisy: [38, 48],
+  tulip: [34, 42], 'sweet pea': [32, 40],
+}
+const CAP = 68
+
+test('bloom sizes keep to the ladder', async () => {
+  const { library } = await import('../../src/art/library')
+  const by = new Map<string, number[]>()
+  for (const m of library.meta) if (m.role === 'bloom' && m.view !== 'one') {
+    const big = Math.max(m.box[2], m.box[3])
+    expect(big, m.id).toBeLessThanOrEqual(CAP)
+    by.set(m.kind, [...(by.get(m.kind) ?? []), big])
+  }
+  for (const [kind, [lo, hi]] of Object.entries(LADDER)) {
+    const v = by.get(kind)!, mean = v.reduce((a, b) => a + b) / v.length
+    expect(mean, kind).toBeGreaterThanOrEqual(lo); expect(mean, kind).toBeLessThanOrEqual(hi)
+  }
+})
